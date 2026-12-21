@@ -39,7 +39,7 @@ Se usa [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), c
 feat(auth): agrega la pantalla de login
 fix(admin): corrige el foco del switch de estado
 chore: actualiza dependencias
-docs: explica cómo probar la Pages Function
+docs: explica cómo probar el Worker en local
 test(profile): cubre el cambio de contraseña
 ```
 

@@ -1,3 +1,4 @@
-# Variables de la Pages Function para `npm run pages:dev`. Copiá a .dev.vars (no se sube al repo).
+# Variables del Worker para `npm run worker:dev`. Copiá a .dev.vars (no se sube al repo).
+# Pisan a las de wrangler.jsonc solo en local.
 BACKEND_URL=http://localhost:8000
 PROXY_SECRET=local-dev-secret

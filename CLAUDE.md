@@ -27,14 +27,14 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**: una aplicació
 
 ## Stack
 
-TypeScript 6 estricto · React 19 · Vite 8 · Tailwind CSS 4 · componentes estilo shadcn/ui · React Router 8 · TanStack Query 5 · Axios · Vitest + Testing Library · ESLint + Prettier. Hosting en Cloudflare Pages con una Pages Function como proxy a la API.
+TypeScript 6 estricto · React 19 · Vite 8 · Tailwind CSS 4 · componentes estilo shadcn/ui · React Router 8 · TanStack Query 5 · Axios · Vitest + Testing Library · ESLint + Prettier. Hosting en Cloudflare Workers: assets estáticos y un Worker que hace de proxy a la API.
 
 ## Comandos
 
 ```bash
 npm ci                 # instalar dependencias
 npm run dev            # servidor de desarrollo (puerto 5173, proxy /api -> localhost:8000)
-npm run pages:dev      # build + emulador de Cloudflare Pages con la Function (puerto 8788)
+npm run worker:dev     # build + emulador de Cloudflare con el Worker (puerto 8788)
 
 npm run lint           # ESLint
 npm run typecheck      # tipos
@@ -52,7 +52,8 @@ src/components/ui/  -> componentes base genéricos (Button, Card, Input...), sin
 src/lib/            -> cliente HTTP, query client y utilidades
 src/pages/          -> pantallas que no pertenecen a una feature (404)
 src/styles/         -> tokens del diseño
-functions/api/      -> Pages Function (proxy a Render). No es código del navegador
+worker/             -> Worker de Cloudflare (proxy de /api a Render). No es código del navegador
+wrangler.jsonc      -> configuración del Worker y de los assets
 ```
 
 - Las llamadas a la API viven en el `api.ts` de cada feature y siempre usan el cliente de `src/lib/api.ts`. Nunca se usa `fetch` ni se crea otra instancia de Axios.
@@ -85,7 +86,7 @@ functions/api/      -> Pages Function (proxy a Render). No es código del navega
 - Los métodos que modifican datos mandan el header `X-CSRF-Token` con el valor de la cookie `csrf_token`. Esto se centraliza en el cliente de `src/lib/api.ts`.
 - La protección de rutas en el frontend es solo de experiencia de usuario. Quien decide los permisos es siempre el backend.
 - No se loguean en la consola datos personales ni respuestas de la API.
-- La Pages Function nunca expone `PROXY_SECRET` ni la URL del backend al navegador.
+- El Worker nunca expone `PROXY_SECRET` ni la URL del backend al navegador.
 
 ## Reglas de negocio visibles en la interfaz
 
