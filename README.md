@@ -4,7 +4,9 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**. Este repositor
 
 La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mobile se hace aparte, más adelante, en React Native.
 
-> Estado: base del proyecto (Fase 3). Por ahora hay una única pantalla, "Estado del sistema", que confirma que el frontend llega a la API. El login y el resto de las pantallas llegan en la Fase 7.
+> Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+>
+> Estado: base del proyecto con CI (Fase 4). Por ahora hay una única pantalla, "Estado del sistema", que confirma que el frontend llega a la API. El login y el resto de las pantallas llegan en la Fase 7.
 
 ---
 
@@ -121,9 +123,10 @@ El frontend funciona sin el backend, pero la pantalla va a mostrar "Sin respuest
 ```bash
 git clone https://github.com/Diegonr1791/PHR-Front.git
 cd PHR-Front
+git switch develop
 ```
 
-Descarga el código en una carpeta `PHR-Front` y te posiciona dentro.
+Descarga el código en una carpeta `PHR-Front`, te posiciona dentro y cambia a `develop`, la rama de trabajo.
 
 **3. Instalar las dependencias**
 
@@ -233,7 +236,7 @@ Si responde `{"status":"ok"}`, la Function reenvió la petición al backend.
 | `npm test`             | Corre todos los tests una vez                                           |
 | `npm run test:watch`   | Corre los tests y los repite al guardar cambios                         |
 
-Antes de cada push conviene correr lo mismo que va a correr el CI (Fase 4):
+Antes de cada push conviene correr lo mismo que corre el CI en GitHub Actions (`.github/workflows/ci.yml`) en cada PR a `develop` o `main`:
 
 ```bash
 npm run lint && npm run typecheck && npm run format:check && npm test && npm run build

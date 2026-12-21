@@ -2,7 +2,19 @@
 
 ## Ramas
 
-`main` siempre tiene código funcionando y es lo que se despliega. No se pushea directo a `main`: todo entra por Pull Request.
+| Rama      | Qué tiene                                                   | Dónde corre               |
+| --------- | ----------------------------------------------------------- | ------------------------- |
+| `develop` | Rama de trabajo. Todo lo nuevo se integra acá               | Local y staging/QA        |
+| `main`    | Versión estable. Solo recibe PRs de release desde `develop` | Producción (más adelante) |
+
+Ninguna de las dos recibe pushes directos: todo entra por Pull Request y con el CI en verde.
+
+```
+feat/login-endpoint ──PR──▶ develop ──PR de release──▶ main
+fix/email-case      ──PR──▶ develop
+```
+
+Las ramas de trabajo salen de `develop` y vuelven a `develop`:
 
 | Prefijo     | Para qué                                  | Ejemplo                      |
 | ----------- | ----------------------------------------- | ---------------------------- |
@@ -35,12 +47,35 @@ Tipos: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`, `style`
 
 ## Pull Requests
 
-1. Creá la rama desde `main` actualizado.
+1. Creá la rama desde `develop` actualizado:
+   ```bash
+   git switch develop
+   git pull
+   git switch -c feat/mi-cambio
+   ```
 2. Hacé commits chicos y con sentido.
 3. Antes de abrir el PR, corré:
    ```bash
    npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
    ```
-4. Abrí el PR completando la plantilla: qué cambia, cómo se verificó y qué queda afuera. Si cambia algo visible, agregá una captura.
-5. Se mergea cuando el CI está en verde y el PR está aprobado.
+4. Abrí el PR **contra `develop`** completando la plantilla: qué cambia, cómo se verificó y qué queda afuera. Si cambia algo visible, agregá una captura.
+5. Se mergea cuando el CI está en verde.
 6. Después de mergear, borrá la rama.
+
+## Release a `main`
+
+Cuando `develop` está probado en staging y se quiere pasar a producción, se abre un PR de `develop` a `main` titulado `release: <descripción>`. Se mergea con **merge commit** (no squash) para que `main` y `develop` compartan historia.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR a `develop` o `main`, y en cada push a `develop`:
+
+- **Lint, tipos y formato**: ESLint, `tsc -b` y Prettier.
+- **Tests**: Vitest.
+- **Build**: `npm run build`, el mismo que ejecuta Cloudflare Pages.
+
+Si el CI falla, el PR no se mergea: se corrige en la misma rama y se vuelve a pushear. Para reproducirlo en local:
+
+```bash
+npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
+```

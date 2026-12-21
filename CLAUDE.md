@@ -14,7 +14,8 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**: una aplicació
 ## Forma de trabajo
 
 - **Se avanza paso a paso y con aprobación.** Antes de empezar un paso nuevo, proponelo y esperá el ok. No se despliega ni se cambia nada de staging sin aprobación explícita.
-- Todo cambio entra por **Pull Request** a `main`; nunca se pushea directo a `main`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+- Se trabaja sobre **`develop`**: las ramas `feat/*`, `fix/*`, etc. salen de `develop` y vuelven por **Pull Request a `develop`**. `develop` es lo que corre en staging/QA. `main` solo recibe PRs de release desde `develop`. Nunca se pushea directo a `develop` ni a `main`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+- El CI (`.github/workflows/ci.yml`) tiene que estar en verde para mergear.
 - Antes de abrir un PR, corré los chequeos de la sección [Comandos](#comandos) y contá en la descripción cómo lo verificaste. Si cambia algo visible, adjuntá una captura.
 
 ## Idiomas
