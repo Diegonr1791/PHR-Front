@@ -1,0 +1,2 @@
+# SPA: cualquier ruta que no sea un archivo sirve index.html (las de /api las atiende la Function).
+/* /index.html 200
