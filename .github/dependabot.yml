@@ -1,0 +1,34 @@
+# Actualizaciones automáticas de dependencias.
+# Abre PRs semanales contra develop, agrupados para no llenar el repo de PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # Parches y minors de todo, en un solo PR.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
