@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system "Editorial".
+ * Paper-like neutrals, a single deep green as primary, serif headings and sans body.
+ * Values come from the approved prototype (Fase 2).
+ */
+:root {
+  --radius: 6px;
+  --radius-card: 10px;
+
+  --background: #fbfbf9;
+  --foreground: #1e1e1b;
+  --surface: #f1f1ed;
+  --border: #d6d6cf;
+  --input: #d6d6cf;
+  --muted-foreground: #55554f;
+
+  --primary: #2e6b4f;
+  --primary-foreground: #fbfbf9;
+  --primary-tint: #e3ece7;
+
+  --warning: #8a5300;
+  --destructive: #a8321f;
+  --destructive-foreground: #fbfbf9;
+
+  --ring: #2e6b4f;
+
+  /* shadcn/ui aliases */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface);
+  --accent: var(--primary-tint);
+  --accent-foreground: var(--foreground);
+}
+
+.dark {
+  --background: #151614;
+  --foreground: #ecece6;
+  --surface: #1e201d;
+  --border: #363a34;
+  --input: #363a34;
+  --muted-foreground: #a9aaa1;
+
+  --primary: #7fbf9f;
+  --primary-foreground: #151614;
+  --primary-tint: #243029;
+
+  --warning: #d9a35a;
+  --destructive: #e07a66;
+  --destructive-foreground: #151614;
+
+  --ring: #7fbf9f;
+}
+
+@theme inline {
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-tint: var(--primary-tint);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-card);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    /* Desktop-only web app: mobile is a separate React Native project. */
+    min-width: 1024px;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif tracking-tight;
+  }
+}
