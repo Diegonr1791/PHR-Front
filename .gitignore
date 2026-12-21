@@ -1,0 +1,22 @@
+# Dependencias y build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
