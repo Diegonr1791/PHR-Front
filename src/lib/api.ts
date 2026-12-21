@@ -2,7 +2,7 @@ import axios from "axios";
 
 /**
  * HTTP client for the PHR API.
- * Always same-origin: Vite proxies /api in local and a Pages Function does it in staging,
+ * Always same-origin: Vite proxies /api in local and the Cloudflare Worker does it in staging,
  * so the httpOnly session cookie travels without CORS.
  */
 export const api = axios.create({

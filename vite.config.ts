@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         // Same-origin in local too: /api/* goes to the backend without the /api prefix,
-        // exactly like the Cloudflare Pages Function does in staging.
+        // exactly like the Cloudflare Worker does in staging.
         "/api": {
           target: env.VITE_API_PROXY_TARGET || "http://localhost:8000",
           changeOrigin: true,

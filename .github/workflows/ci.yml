@@ -75,3 +75,8 @@ jobs:
 
       - name: Build de producción
         run: npm run build
+
+      - name: Validar el Worker (wrangler.jsonc y worker/)
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+        env:
+          WRANGLER_SEND_METRICS: "false"

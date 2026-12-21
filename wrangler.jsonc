@@ -1,0 +1,24 @@
+// Cloudflare Worker: sirve el build de Vite (dist/) y hace de proxy de /api a la API en Render.
+// Workers Builds ejecuta `npm run build` y después `npx wrangler deploy` con este archivo.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Tiene que coincidir con el nombre del Worker en el panel de Cloudflare.
+  "name": "phr-staging",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    // SPA: cualquier ruta desconocida sirve index.html.
+    "not_found_handling": "single-page-application",
+    // /api/* lo atiende siempre el Worker, aunque exista un archivo con ese nombre.
+    "run_worker_first": ["/api/*"],
+  },
+  "vars": {
+    // No es secreto. PROXY_SECRET se carga como Secret en el panel (o en .dev.vars en local).
+    "BACKEND_URL": "https://phr-back-staging.onrender.com",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}
