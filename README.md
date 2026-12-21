@@ -21,6 +21,7 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 9. [Sistema de diseño](#sistema-de-diseño)
 10. [Ambientes y despliegue](#ambientes-y-despliegue)
 11. [Problemas comunes](#problemas-comunes)
+12. [Cómo contribuir](#cómo-contribuir)
 
 ---
 
@@ -286,3 +287,8 @@ Cloudflare Pages ejecuta `npm run build`, publica `dist/` y despliega `functions
 **Errores raros después de cambiar de rama.** Puede que cambiaron las dependencias. Corré `npm ci` de nuevo.
 
 **`npm run pages:dev` responde `proxy_not_configured`.** Falta el archivo `.dev.vars` o le faltan variables. Ver [Probar la Pages Function en local](#probar-la-pages-function-en-local).
+
+## Cómo contribuir
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): nombres de ramas, formato de commits y cómo abrir un Pull Request.
+- [CLAUDE.md](CLAUDE.md): contexto del proyecto, arquitectura, reglas de diseño, de seguridad y de negocio. Es la guía que siguen los agentes de IA, y también sirve como referencia rápida para cualquiera que se sume.
