@@ -1,0 +1,61 @@
+import axios from "axios";
+
+/**
+ * Traducción de los errores de la API a mensajes para el usuario. Es el único lugar donde
+ * se convierte un código (`invalid_credentials`, `email_taken`...) en texto: nunca se
+ * muestra un código ni un mensaje técnico.
+ */
+
+const FALLBACK = "Algo salió mal. Probá de nuevo en unos minutos.";
+
+const MESSAGES: Record<string, string> = {
+  // Sesión y permisos
+  not_authenticated: "Tu sesión terminó. Volvé a ingresar.",
+  forbidden: "No tenés permisos para hacer esto.",
+  csrf_failed: "Se venció la sesión de seguridad. Recargá la página y probá de nuevo.",
+  consent_required: "Necesitamos tu consentimiento para continuar.",
+  password_change_required: "Tenés que cambiar tu contraseña para continuar.",
+  // Ingreso y registro
+  invalid_credentials: "Email o contraseña incorrectos.",
+  use_google_login: "Esta cuenta usa Google para ingresar. Tocá Continuar con Google.",
+  account_disabled:
+    "Tu cuenta está desactivada. Si creés que es un error, hablá con el administrador.",
+  too_many_attempts: "Hiciste muchos intentos seguidos. Esperá un minuto y volvé a probar.",
+  invalid_google_token: "No pudimos validar tu cuenta de Google. Probá de nuevo.",
+  registration_closed: "Por ahora la app no acepta cuentas nuevas.",
+  email_taken: "Ese email ya tiene una cuenta.",
+  weak_password: "Tiene que tener al menos 10 caracteres, una letra y un número.",
+  // Mi cuenta
+  no_local_password: "Tu cuenta no tiene contraseña: ingresás con Google.",
+  wrong_password: "La contraseña actual no es correcta.",
+  // Generales
+  validation_error: "Revisá los datos ingresados.",
+  not_found: "No encontramos lo que buscabas.",
+  network_error: "No pudimos conectarnos con el servidor. Revisá tu conexión y probá de nuevo.",
+};
+
+export type ApiErrorInfo = { code: string; status: number | undefined };
+
+/** Código del error: el `code` del contrato, o uno propio si no hubo respuesta de la API. */
+export function getApiError(error: unknown): ApiErrorInfo {
+  if (!axios.isAxiosError(error)) return { code: "unknown_error", status: undefined };
+  const response = error.response;
+  if (!response) return { code: "network_error", status: undefined };
+
+  const data: unknown = response.data;
+  if (data && typeof data === "object" && "code" in data && typeof data.code === "string") {
+    return { code: data.code, status: response.status };
+  }
+  return {
+    code: response.status >= 500 ? "server_error" : "unknown_error",
+    status: response.status,
+  };
+}
+
+export function errorMessage(code: string): string {
+  return MESSAGES[code] ?? FALLBACK;
+}
+
+export function getErrorMessage(error: unknown): string {
+  return errorMessage(getApiError(error).code);
+}
