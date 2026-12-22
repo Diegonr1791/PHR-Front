@@ -1,7 +1,6 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 
 import { AppLayout } from "@/app/layout/app-layout";
-import { ComingSoonPage } from "@/components/coming-soon-page";
 import { AdminUsersPage } from "@/features/admin/users-page";
 import { ConsentPage } from "@/features/auth/consent-page";
 import {
@@ -15,6 +14,7 @@ import { RegisterPage } from "@/features/auth/register-page";
 import { PENDING_ROUTES } from "@/features/auth/routes";
 import { HealthPage } from "@/features/health/health-page";
 import { HistoryPage } from "@/features/history/history-page";
+import { ChangePasswordPage } from "@/features/profile/change-password-page";
 import { ProfilePage } from "@/features/profile/profile-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 
@@ -33,15 +33,7 @@ export const routes: RouteObject[] = [
     element: <RequireSession />,
     children: [
       { path: PENDING_ROUTES.consent, element: <ConsentPage /> },
-      {
-        path: PENDING_ROUTES.password,
-        element: (
-          <ComingSoonPage
-            title="Cambiá tu contraseña"
-            description="El cambio de contraseña llega en el paso 3."
-          />
-        ),
-      },
+      { path: PENDING_ROUTES.password, element: <ChangePasswordPage /> },
       {
         element: <RequireReadyAccount />,
         children: [
