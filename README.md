@@ -6,7 +6,7 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 
 > Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
 >
-> Estado: base del proyecto con CI (Fase 4). Por ahora hay una única pantalla, "Estado del sistema", que confirma que el frontend llega a la API. El login y el resto de las pantallas llegan en la Fase 7.
+> Estado: Fase 7 en curso. Ya están el cliente de la API con CSRF, la sesión, la protección de rutas y el layout con sidebar. Las pantallas de ingreso, registro y mi cuenta llegan en los próximos pasos. La pantalla "Estado del sistema" quedó en `/estado`.
 
 ---
 
@@ -54,13 +54,18 @@ phr-front/
 ├── src/
 │   ├── main.tsx             # Punto de entrada: fuentes, estilos y montaje de React
 │   ├── app/
+│   │   ├── layout/          # Layout con sesión: sidebar desplegable y aviso legal
 │   │   ├── providers.tsx    # Providers globales (TanStack Query)
-│   │   └── router.tsx       # Definición de rutas
-│   ├── components/ui/       # Componentes base (Button, Card...) estilo shadcn/ui
+│   │   └── router.tsx       # Definición de rutas y guards
+│   ├── components/          # Estados de pantalla (carga, servidor despertando, error)
+│   │   └── ui/              # Componentes base (Button, Card...) estilo shadcn/ui
 │   ├── features/            # Una carpeta por funcionalidad: api, hooks, pantallas y tests
-│   │   └── health/
+│   │   ├── auth/            # Sesión, logout y protección de rutas
+│   │   ├── health/          # Estado del sistema (/estado)
+│   │   └── ...
 │   ├── lib/
-│   │   ├── api.ts           # Cliente Axios (baseURL /api, withCredentials)
+│   │   ├── api.ts           # Cliente Axios (baseURL /api, withCredentials y CSRF)
+│   │   ├── api-error.ts     # Códigos de error de la API -> mensajes en español
 │   │   ├── query-client.ts  # Configuración de TanStack Query
 │   │   └── utils.ts         # cn() para combinar clases de Tailwind
 │   ├── pages/               # Pantallas que no pertenecen a una feature (404)
@@ -153,7 +158,7 @@ Arranca Vite en <http://localhost:5173>. Cada cambio que guardes se ve al instan
 
 **6. Probar que funciona**
 
-Abrí <http://localhost:5173>. Tenés que ver la pantalla "Estado del sistema" con:
+Abrí <http://localhost:5173/estado>. Tenés que ver la pantalla "Estado del sistema" con:
 
 - **API: En línea**, si el backend responde.
 - **Base de datos: Conectada**, si además el backend llega a Postgres.

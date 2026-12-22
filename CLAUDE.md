@@ -20,7 +20,8 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**: una aplicació
 
 ## Idiomas
 
-- **Código en inglés**: nombres de componentes, archivos, variables, funciones, tipos y comentarios.
+- **Código en inglés**: nombres de componentes, archivos, variables, funciones y tipos.
+- **Comentarios en español**, como la documentación.
 - **Interfaz en español de Argentina, con voseo**: "Ingresá", "Elegí una contraseña", "Tu cuenta". Mantené el tono del prototipo: claro, corto y sin tecnicismos.
 - **Documentación, commits y PRs en español.**
 - La API devuelve códigos de error en inglés (`invalid_credentials`, `email_taken`...). El frontend los traduce a mensajes en español en un único lugar. Nunca se muestra al usuario un código ni un mensaje técnico.

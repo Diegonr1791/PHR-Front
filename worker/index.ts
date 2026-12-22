@@ -1,11 +1,11 @@
 /**
- * Cloudflare Worker for PHR-Front (static assets + same-origin API proxy).
+ * Worker de Cloudflare de PHR-Front (assets estáticos + proxy de la API en el mismo origen).
  *
- * - `/api/*` runs here first (see `run_worker_first` in wrangler.jsonc) and is proxied to
- *   `${BACKEND_URL}/<path>` with `X-Proxy-Secret`, so the session cookie stays first-party
- *   (no CORS, no third-party cookies) and the backend only accepts traffic coming through here.
- * - Everything else is served from `dist/` by the assets binding; unknown routes fall back
- *   to index.html (`not_found_handling: single-page-application`).
+ * - `/api/*` pasa primero por acá (ver `run_worker_first` en wrangler.jsonc) y se reenvía a
+ *   `${BACKEND_URL}/<ruta>` con `X-Proxy-Secret`. Así la cookie de sesión es de primera parte
+ *   (sin CORS ni cookies de terceros) y el backend solo acepta tráfico que pasó por acá.
+ * - Todo lo demás lo sirve el binding de assets desde `dist/`; las rutas desconocidas caen en
+ *   index.html (`not_found_handling: single-page-application`).
  */
 
 interface Env {
@@ -14,12 +14,15 @@ interface Env {
   PROXY_SECRET: string;
 }
 
-// Hop-by-hop or Cloudflare-managed headers that must not be forwarded.
+// Headers hop-by-hop o que maneja Cloudflare: no se reenvían.
 const STRIP_REQUEST_HEADERS = ["host", "connection", "cf-connecting-ip", "x-proxy-secret"];
 
 async function proxyToBackend(request: Request, env: Env): Promise<Response> {
   if (!env.BACKEND_URL || !env.PROXY_SECRET) {
-    return Response.json({ detail: "proxy_not_configured" }, { status: 500 });
+    return Response.json(
+      { code: "proxy_not_configured", message: "El proxy no está configurado." },
+      { status: 500 },
+    );
   }
 
   const incoming = new URL(request.url);
@@ -41,11 +44,14 @@ async function proxyToBackend(request: Request, env: Env): Promise<Response> {
       body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
       redirect: "manual",
     });
-    // Pass the response through untouched, including Set-Cookie (no Domain attribute,
-    // so the browser scopes it to this origin).
+    // La respuesta pasa tal cual, Set-Cookie incluido (sin atributo Domain, así el
+    // navegador la asocia a este origen).
     return new Response(upstream.body, upstream);
   } catch {
-    return Response.json({ detail: "backend_unreachable" }, { status: 502 });
+    return Response.json(
+      { code: "backend_unreachable", message: "No pudimos llegar al servidor." },
+      { status: 502 },
+    );
   }
 }
 

@@ -62,8 +62,7 @@ export function HealthPage() {
         <CardHeader>
           <CardTitle>Conexión con el servidor</CardTitle>
           <CardDescription>
-            Esta pantalla temporal confirma que el frontend llega a la API. Se reemplaza por el
-            login en la Fase 7.
+            Confirma que el frontend llega a la API y que la API llega a la base de datos.
           </CardDescription>
         </CardHeader>
         <CardContent>
