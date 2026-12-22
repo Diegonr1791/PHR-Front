@@ -16,6 +16,8 @@ interface Env {
 
 // Headers hop-by-hop o que maneja Cloudflare: no se reenvían.
 const STRIP_REQUEST_HEADERS = ["host", "connection", "cf-connecting-ip", "x-proxy-secret"];
+// Headers de Render que solo cuentan detalles del servidor: no llegan al navegador.
+const STRIP_RESPONSE_HEADERS = ["x-render-origin-server", "rndr-id"];
 
 async function proxyToBackend(request: Request, env: Env): Promise<Response> {
   if (!env.BACKEND_URL || !env.PROXY_SECRET) {
@@ -44,9 +46,11 @@ async function proxyToBackend(request: Request, env: Env): Promise<Response> {
       body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
       redirect: "manual",
     });
-    // La respuesta pasa tal cual, Set-Cookie incluido (sin atributo Domain, así el
-    // navegador la asocia a este origen).
-    return new Response(upstream.body, upstream);
+    // La respuesta pasa tal cual, Set-Cookie y headers de seguridad incluidos (la cookie va
+    // sin atributo Domain, así el navegador la asocia a este origen).
+    const response = new Response(upstream.body, upstream);
+    for (const name of STRIP_RESPONSE_HEADERS) response.headers.delete(name);
+    return response;
   } catch {
     return Response.json(
       { code: "backend_unreachable", message: "No pudimos llegar al servidor." },

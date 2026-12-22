@@ -55,6 +55,7 @@ src/pages/          -> pantallas que no pertenecen a una feature (404)
 src/styles/         -> tokens del diseño
 worker/             -> Worker de Cloudflare (proxy de /api a Render). No es código del navegador
 wrangler.jsonc      -> configuración del Worker y de los assets
+public/_headers     -> headers de seguridad de la app (CSP y demás). Un servicio externo nuevo se agrega acá
 ```
 
 - Las llamadas a la API viven en el `api.ts` de cada feature y siempre usan el cliente de `src/lib/api.ts`. Nunca se usa `fetch` ni se crea otra instancia de Axios.
