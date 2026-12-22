@@ -28,6 +28,13 @@ const MESSAGES: Record<string, string> = {
   // Mi cuenta
   no_local_password: "Tu cuenta no tiene contraseña: ingresás con Google.",
   wrong_password: "La contraseña actual no es correcta.",
+  // Administración
+  user_not_found: "No encontramos ese usuario. Puede que la lista esté desactualizada.",
+  cannot_deactivate_self: "No podés desactivar tu propia cuenta.",
+  cannot_change_own_role: "No podés cambiar tu propio rol.",
+  cannot_reset_own_password: "Para cambiar tu contraseña usá Mi perfil.",
+  last_admin: "Tiene que quedar al menos un administrador activo.",
+  google_only_account: "Esta cuenta entra solo con Google: no tiene contraseña.",
   // Generales
   validation_error: "Revisá los datos ingresados.",
   not_found: "No encontramos lo que buscabas.",
