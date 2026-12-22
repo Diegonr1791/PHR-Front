@@ -18,7 +18,7 @@
   --border: #d6d6cf;
   --input: #d6d6cf;
   --muted-foreground: #55554f;
-  --sidebar: #ffffff;
+  --sidebar: var(--card);
   --border-subtle: #e4e4de;
 
   --primary: #2e6b4f;
@@ -32,7 +32,8 @@
   --ring: #2e6b4f;
 
   /* Alias que esperan los componentes de shadcn/ui */
-  --card: var(--background);
+  /* Tarjetas e inputs en blanco sobre el fondo papel, como en el prototipo. */
+  --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
@@ -50,7 +51,8 @@
   --border: #363a34;
   --input: #363a34;
   --muted-foreground: #a9aaa1;
-  --sidebar: #1a1b19;
+  --sidebar: var(--card);
+  --card: #1a1b19;
   --border-subtle: #2c2f2a;
 
   --primary: #7fbf9f;

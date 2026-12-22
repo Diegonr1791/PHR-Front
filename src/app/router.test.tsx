@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WAKING_DELAY_MS } from "@/components/page-status";
 import * as authApi from "@/features/auth/api";
-import { makeUser, renderRoute } from "@/test/render-routes";
+import { makeConfig, makeUser, renderRoute } from "@/test/render-routes";
 
 describe("protected routes", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authApi, "getAuthConfig").mockResolvedValue(makeConfig());
+  });
   afterEach(() => vi.useRealTimers());
 
   it("sends visitors without a session to the login", async () => {
@@ -101,7 +104,10 @@ describe("protected routes", () => {
 });
 
 describe("sidebar", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authApi, "getAuthConfig").mockResolvedValue(makeConfig());
+  });
 
   it("collapses and expands, keeping the links reachable by name", async () => {
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(makeUser());

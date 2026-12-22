@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/lib/api-error";
 
 import { ForbiddenPage } from "./forbidden-page";
 import { PENDING_ROUTES } from "./routes";
+import { redirectTarget } from "./use-complete-login";
 import { useSession } from "./use-session";
 
 /*
@@ -26,6 +27,21 @@ export function RequireSession() {
   if (!session.data) {
     return <Navigate to="/ingresar" replace state={{ from: location.pathname }} />;
   }
+  return <Outlet />;
+}
+
+/** Pantallas sin sesión (ingreso y registro): con sesión abierta, van directo a la app. */
+export function RequireGuest() {
+  const session = useSession();
+  const location = useLocation();
+
+  if (session.isPending) return <LoadingState />;
+  if (session.isError) {
+    return (
+      <ErrorState message={getErrorMessage(session.error)} onRetry={() => void session.refetch()} />
+    );
+  }
+  if (session.data) return <Navigate to={redirectTarget(location)} replace />;
   return <Outlet />;
 }
 

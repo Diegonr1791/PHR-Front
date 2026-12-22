@@ -13,3 +13,26 @@ export type UserMe = {
   must_change_password: boolean;
   consent_required: boolean;
 };
+
+/** `GET /v1/auth/config`: lo que la web necesita saber antes del login. */
+export type AuthConfig = {
+  registration_enabled: boolean;
+  google_client_id: string | null;
+  terms_version: string;
+};
+
+export type LoginInput = { email: string; password: string };
+
+export type RegisterInput = {
+  full_name: string;
+  email: string;
+  password: string;
+  accept_terms: boolean;
+  terms_version: string;
+};
+
+export type GoogleLoginInput = {
+  id_token: string;
+  accept_terms?: boolean;
+  terms_version?: string;
+};

@@ -59,3 +59,22 @@ export function errorMessage(code: string): string {
 export function getErrorMessage(error: unknown): string {
   return errorMessage(getApiError(error).code);
 }
+
+/** Campos con error de un 422 `validation_error` (`errors: [{field, type}]`). */
+export function getFieldErrors(error: unknown): { field: string; type: string }[] {
+  if (!axios.isAxiosError(error)) return [];
+  const data: unknown = error.response?.data;
+  if (!data || typeof data !== "object" || !("errors" in data) || !Array.isArray(data.errors)) {
+    return [];
+  }
+  return data.errors.flatMap((item: unknown) =>
+    item &&
+    typeof item === "object" &&
+    "field" in item &&
+    typeof item.field === "string" &&
+    "type" in item &&
+    typeof item.type === "string"
+      ? [{ field: item.field, type: item.type }]
+      : [],
+  );
+}
