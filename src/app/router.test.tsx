@@ -4,6 +4,7 @@ import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WAKING_DELAY_MS } from "@/components/page-status";
+import * as adminApi from "@/features/admin/api";
 import * as authApi from "@/features/auth/api";
 import { makeConfig, makeUser, renderRoute } from "@/test/render-routes";
 
@@ -42,6 +43,12 @@ describe("protected routes", () => {
 
   it("shows the administration section only to admins", async () => {
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(makeUser({ role: "admin" }));
+    vi.spyOn(adminApi, "listUsers").mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+    });
 
     renderRoute("/admin/usuarios");
 
