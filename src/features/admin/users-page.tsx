@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/page-header";
+import { Pagination } from "@/components/pagination";
 import { ErrorState, LoadingState } from "@/components/page-status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 
 import { PAGE_SIZE } from "./api";
+import { ROLE_LABEL, formatDate } from "./format";
 import type { AdminUserRow, StatusFilter, UserFilters } from "./types";
 import { useAdminUsers, useSetUserActive } from "./use-admin-users";
 import { filtersFromParams, hasActiveFilters, paramsFromFilters } from "./user-filters";
@@ -26,14 +28,6 @@ const PROVIDER_LABEL: Record<AuthProvider, string> = {
   google: "Google",
   both: "Ambos",
 };
-
-const ROLE_LABEL: Record<Role, string> = { admin: "Admin", user: "Usuario" };
-
-const dateFormat = new Intl.DateTimeFormat("es-AR", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 export function AdminUsersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,6 +67,7 @@ export function AdminUsersPage() {
           <UsersTable rows={users.data.items} />
           <Pagination
             page={users.data.page}
+            pageSize={PAGE_SIZE}
             total={users.data.total}
             loading={users.isPlaceholderData}
             onPage={(page) => setFilters({ page })}
@@ -221,6 +216,7 @@ function UserRow({
   onToggle: (active: boolean) => void;
 }) {
   const hintId = useId();
+  const location = useLocation();
   const statusLabel = row.is_active ? "Activa" : "Inactiva";
 
   return (
@@ -228,7 +224,14 @@ function UserRow({
       <th scope="row" className="px-4 py-3 text-left font-semibold">
         <span className="flex items-center gap-2.5">
           <UserAvatar user={{ full_name: row.full_name, avatar_url: null }} />
-          <span className="truncate">{row.full_name}</span>
+          {/* El detalle recuerda los filtros para volver al listado tal como estaba. */}
+          <Link
+            to={`/admin/usuarios/${row.id}`}
+            state={{ fromSearch: location.search }}
+            className="truncate underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          >
+            {row.full_name}
+          </Link>
           {isSelf && <span className="font-normal text-muted-foreground">(vos)</span>}
         </span>
       </th>
@@ -271,9 +274,7 @@ function UserRow({
           )}
         </span>
       </td>
-      <td className="px-4 py-3 text-muted-foreground">
-        {dateFormat.format(new Date(row.created_at))}
-      </td>
+      <td className="px-4 py-3 text-muted-foreground">{formatDate(row.created_at)}</td>
     </tr>
   );
 }
@@ -290,47 +291,5 @@ function EmptyState({ filtered, onClear }: { filtered: boolean; onClear: () => v
         </Button>
       )}
     </div>
-  );
-}
-
-function Pagination({
-  page,
-  total,
-  loading,
-  onPage,
-}: {
-  page: number;
-  total: number;
-  loading: boolean;
-  onPage: (page: number) => void;
-}) {
-  const first = (page - 1) * PAGE_SIZE + 1;
-  const last = Math.min(page * PAGE_SIZE, total);
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  return (
-    <nav aria-label="Páginas" className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground" aria-live="polite">
-        {loading ? "Cargando…" : `Mostrando ${first} a ${last} de ${total}`}
-      </span>
-      <span className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1 || loading}
-          onClick={() => onPage(page - 1)}
-        >
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= lastPage || loading}
-          onClick={() => onPage(page + 1)}
-        >
-          Siguiente
-        </Button>
-      </span>
-    </nav>
   );
 }

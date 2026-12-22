@@ -35,3 +35,17 @@ export type UserFilters = {
   status: StatusFilter | null;
   page: number;
 };
+
+export type AuditAction =
+  "user.update" | "user.deactivate" | "user.reactivate" | "user.temp_password";
+
+/** Una acción de un admin sobre la cuenta. `admin` es null si esa cuenta ya no existe. */
+export type AuditEntry = {
+  id: string;
+  created_at: string;
+  action: AuditAction;
+  admin: UserRef | null;
+  changes: Record<string, { old: unknown; new: unknown }> | null;
+};
+
+export type AdminUserUpdateInput = Partial<{ full_name: string; email: string; role: Role }>;

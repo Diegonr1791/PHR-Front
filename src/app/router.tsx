@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 
 import { AppLayout } from "@/app/layout/app-layout";
+import { AdminUserDetailPage } from "@/features/admin/user-detail-page";
 import { AdminUsersPage } from "@/features/admin/users-page";
 import { ConsentPage } from "@/features/auth/consent-page";
 import {
@@ -44,7 +45,10 @@ export const routes: RouteObject[] = [
               { path: "perfil", element: <ProfilePage /> },
               {
                 element: <RequireAdmin />,
-                children: [{ path: "admin/usuarios", element: <AdminUsersPage /> }],
+                children: [
+                  { path: "admin/usuarios", element: <AdminUsersPage /> },
+                  { path: "admin/usuarios/:userId", element: <AdminUserDetailPage /> },
+                ],
               },
             ],
           },
