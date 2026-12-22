@@ -3,7 +3,15 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 import { AppLayout } from "@/app/layout/app-layout";
 import { ComingSoonPage } from "@/components/coming-soon-page";
 import { AdminUsersPage } from "@/features/admin/users-page";
-import { RequireAdmin, RequireReadyAccount, RequireSession } from "@/features/auth/guards";
+import { ConsentPage } from "@/features/auth/consent-page";
+import {
+  RequireAdmin,
+  RequireGuest,
+  RequireReadyAccount,
+  RequireSession,
+} from "@/features/auth/guards";
+import { LoginPage } from "@/features/auth/login-page";
+import { RegisterPage } from "@/features/auth/register-page";
 import { PENDING_ROUTES } from "@/features/auth/routes";
 import { HealthPage } from "@/features/health/health-page";
 import { HistoryPage } from "@/features/history/history-page";
@@ -14,33 +22,17 @@ export const routes: RouteObject[] = [
   // Públicas
   { path: "/estado", element: <HealthPage /> },
   {
-    path: "/ingresar",
-    element: (
-      <ComingSoonPage
-        title="Ingresar"
-        description="La pantalla de ingreso llega en el próximo paso."
-      />
-    ),
-  },
-  {
-    path: "/registro",
-    element: (
-      <ComingSoonPage title="Crear cuenta" description="El registro llega en el próximo paso." />
-    ),
+    element: <RequireGuest />,
+    children: [
+      { path: "/ingresar", element: <LoginPage /> },
+      { path: "/registro", element: <RegisterPage /> },
+    ],
   },
   // Con sesión
   {
     element: <RequireSession />,
     children: [
-      {
-        path: PENDING_ROUTES.consent,
-        element: (
-          <ComingSoonPage
-            title="Antes de seguir"
-            description="La pantalla de consentimiento llega en el próximo paso."
-          />
-        ),
-      },
+      { path: PENDING_ROUTES.consent, element: <ConsentPage /> },
       {
         path: PENDING_ROUTES.password,
         element: (

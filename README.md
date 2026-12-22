@@ -6,7 +6,7 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 
 > Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
 >
-> Estado: Fase 7 en curso. Ya están el cliente de la API con CSRF, la sesión, la protección de rutas y el layout con sidebar. Las pantallas de ingreso, registro y mi cuenta llegan en los próximos pasos. La pantalla "Estado del sistema" quedó en `/estado`.
+> Estado: Fase 7 en curso. Ya están el ingreso con email y con Google, el registro, el consentimiento, la protección de rutas y el layout con sidebar. El cambio de contraseña y la edición del perfil llegan en el paso 3. La pantalla "Estado del sistema" quedó en `/estado`.
 
 ---
 
@@ -299,3 +299,7 @@ Cloudflare Workers Builds está conectado a este repo: en cada push a `develop` 
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): nombres de ramas, formato de commits y cómo abrir un Pull Request.
 - [CLAUDE.md](CLAUDE.md): contexto del proyecto, arquitectura, reglas de diseño, de seguridad y de negocio. Es la guía que siguen los agentes de IA, y también sirve como referencia rápida para cualquiera que se sume.
+
+**El botón de Google no aparece o da error de origen.** En Google Cloud Console, en el cliente OAuth, el origen desde el que abrís la web tiene que estar en "Orígenes autorizados de JavaScript" (`http://localhost:5173` en local y la URL de staging). Sin `GOOGLE_CLIENT_ID` en el backend, la web oculta la opción de Google.
+
+**Hice merge a `develop` y staging no se actualizó.** Revisá que el repo esté habilitado en GitHub → Settings → Applications → Cloudflare Workers and Pages. Cloudflare no procesa los push que se hicieron mientras no tenía acceso: se actualiza con el siguiente.
