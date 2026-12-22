@@ -9,7 +9,7 @@ export async function getLiveness(): Promise<Liveness> {
 }
 
 export async function getReadiness(): Promise<Readiness> {
-  // 503 is a valid answer here (database down), so don't treat it as an error.
+  // Acá 503 es una respuesta válida (base caída), así que no se trata como error.
   const { data } = await api.get<Readiness>("/health/ready", {
     validateStatus: (status) => status === 200 || status === 503,
   });

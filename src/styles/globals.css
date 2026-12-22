@@ -4,9 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system "Editorial".
- * Paper-like neutrals, a single deep green as primary, serif headings and sans body.
- * Values come from the approved prototype (Fase 2).
+ * Sistema de diseño "Editorial".
+ * Neutros tipo papel, un único verde profundo como primario, títulos serif y texto sans.
+ * Los valores salen del prototipo aprobado (Fase 2).
  */
 :root {
   --radius: 6px;
@@ -18,6 +18,8 @@
   --border: #d6d6cf;
   --input: #d6d6cf;
   --muted-foreground: #55554f;
+  --sidebar: var(--card);
+  --border-subtle: #e4e4de;
 
   --primary: #2e6b4f;
   --primary-foreground: #fbfbf9;
@@ -29,8 +31,9 @@
 
   --ring: #2e6b4f;
 
-  /* shadcn/ui aliases */
-  --card: var(--background);
+  /* Alias que esperan los componentes de shadcn/ui */
+  /* Tarjetas e inputs en blanco sobre el fondo papel, como en el prototipo. */
+  --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
@@ -48,6 +51,9 @@
   --border: #363a34;
   --input: #363a34;
   --muted-foreground: #a9aaa1;
+  --sidebar: var(--card);
+  --card: #1a1b19;
+  --border-subtle: #2c2f2a;
 
   --primary: #7fbf9f;
   --primary-foreground: #151614;
@@ -68,6 +74,8 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-sidebar: var(--sidebar);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-card: var(--card);
@@ -97,7 +105,7 @@
     @apply border-border outline-ring/50;
   }
   html {
-    /* Desktop-only web app: mobile is a separate React Native project. */
+    /* Web solo de escritorio: mobile es un proyecto aparte en React Native. */
     min-width: 1024px;
   }
   body {

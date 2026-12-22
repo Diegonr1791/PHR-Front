@@ -14,26 +14,28 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**: una aplicació
 ## Forma de trabajo
 
 - **Se avanza paso a paso y con aprobación.** Antes de empezar un paso nuevo, proponelo y esperá el ok. No se despliega ni se cambia nada de staging sin aprobación explícita.
-- Todo cambio entra por **Pull Request** a `main`; nunca se pushea directo a `main`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+- Se trabaja sobre **`develop`**: las ramas `feat/*`, `fix/*`, etc. salen de `develop` y vuelven por **Pull Request a `develop`**. `develop` es lo que corre en staging/QA. `main` solo recibe PRs de release desde `develop`. Nunca se pushea directo a `develop` ni a `main`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+- El CI (`.github/workflows/ci.yml`) tiene que estar en verde para mergear.
 - Antes de abrir un PR, corré los chequeos de la sección [Comandos](#comandos) y contá en la descripción cómo lo verificaste. Si cambia algo visible, adjuntá una captura.
 
 ## Idiomas
 
-- **Código en inglés**: nombres de componentes, archivos, variables, funciones, tipos y comentarios.
+- **Código en inglés**: nombres de componentes, archivos, variables, funciones y tipos.
+- **Comentarios en español**, como la documentación.
 - **Interfaz en español de Argentina, con voseo**: "Ingresá", "Elegí una contraseña", "Tu cuenta". Mantené el tono del prototipo: claro, corto y sin tecnicismos.
 - **Documentación, commits y PRs en español.**
 - La API devuelve códigos de error en inglés (`invalid_credentials`, `email_taken`...). El frontend los traduce a mensajes en español en un único lugar. Nunca se muestra al usuario un código ni un mensaje técnico.
 
 ## Stack
 
-TypeScript 6 estricto · React 19 · Vite 8 · Tailwind CSS 4 · componentes estilo shadcn/ui · React Router 8 · TanStack Query 5 · Axios · Vitest + Testing Library · ESLint + Prettier. Hosting en Cloudflare Pages con una Pages Function como proxy a la API.
+TypeScript 6 estricto · React 19 · Vite 8 · Tailwind CSS 4 · componentes estilo shadcn/ui · React Router 8 · TanStack Query 5 · Axios · Vitest + Testing Library · ESLint + Prettier. Hosting en Cloudflare Workers: assets estáticos y un Worker que hace de proxy a la API.
 
 ## Comandos
 
 ```bash
 npm ci                 # instalar dependencias
 npm run dev            # servidor de desarrollo (puerto 5173, proxy /api -> localhost:8000)
-npm run pages:dev      # build + emulador de Cloudflare Pages con la Function (puerto 8788)
+npm run worker:dev     # build + emulador de Cloudflare con el Worker (puerto 8788)
 
 npm run lint           # ESLint
 npm run typecheck      # tipos
@@ -51,7 +53,9 @@ src/components/ui/  -> componentes base genéricos (Button, Card, Input...), sin
 src/lib/            -> cliente HTTP, query client y utilidades
 src/pages/          -> pantallas que no pertenecen a una feature (404)
 src/styles/         -> tokens del diseño
-functions/api/      -> Pages Function (proxy a Render). No es código del navegador
+worker/             -> Worker de Cloudflare (proxy de /api a Render). No es código del navegador
+wrangler.jsonc      -> configuración del Worker y de los assets
+public/_headers     -> headers de seguridad de la app (CSP y demás). Un servicio externo nuevo se agrega acá
 ```
 
 - Las llamadas a la API viven en el `api.ts` de cada feature y siempre usan el cliente de `src/lib/api.ts`. Nunca se usa `fetch` ni se crea otra instancia de Axios.
@@ -84,7 +88,7 @@ functions/api/      -> Pages Function (proxy a Render). No es código del navega
 - Los métodos que modifican datos mandan el header `X-CSRF-Token` con el valor de la cookie `csrf_token`. Esto se centraliza en el cliente de `src/lib/api.ts`.
 - La protección de rutas en el frontend es solo de experiencia de usuario. Quien decide los permisos es siempre el backend.
 - No se loguean en la consola datos personales ni respuestas de la API.
-- La Pages Function nunca expone `PROXY_SECRET` ni la URL del backend al navegador.
+- El Worker nunca expone `PROXY_SECRET` ni la URL del backend al navegador.
 
 ## Reglas de negocio visibles en la interfaz
 

@@ -4,7 +4,9 @@ Frontend web del **Sistema de Historia Clínica Personal (PHR)**. Este repositor
 
 La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mobile se hace aparte, más adelante, en React Native.
 
-> Estado: base del proyecto (Fase 3). Por ahora hay una única pantalla, "Estado del sistema", que confirma que el frontend llega a la API. El login y el resto de las pantallas llegan en la Fase 7.
+> Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+>
+> Estado: Fase 8 en curso. Ya están el ingreso con email y con Google, el registro, el consentimiento, el cambio de contraseña (obligatorio y desde el perfil), la edición del perfil, la protección de rutas y el layout con sidebar. El panel de administración (listado y detalle de usuarios) ya está. La pantalla "Estado del sistema" quedó en `/estado`.
 
 ---
 
@@ -15,7 +17,7 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 3. [Cómo habla con la API](#cómo-habla-con-la-api)
 4. [Requisitos](#requisitos)
 5. [Levantar el proyecto en local](#levantar-el-proyecto-en-local)
-6. [Probar la Pages Function en local](#probar-la-pages-function-en-local)
+6. [Probar el Worker en local](#probar-el-worker-en-local)
 7. [Variables de entorno](#variables-de-entorno)
 8. [Scripts disponibles](#scripts-disponibles)
 9. [Sistema de diseño](#sistema-de-diseño)
@@ -39,27 +41,31 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 | Tipografías                    | Source Serif 4 (títulos) y Source Sans 3 (texto), servidas localmente con Fontsource |
 | Tests                          | Vitest + Testing Library + jsdom                                                     |
 | Lint y formato                 | ESLint + Prettier                                                                    |
-| Hosting                        | Cloudflare Pages + Pages Function como proxy a la API                                |
+| Hosting                        | Cloudflare Workers (assets estáticos + proxy a la API)                               |
 
 ## Estructura del proyecto
 
 ```
 phr-front/
-├── functions/
-│   └── api/[[path]].ts      # Pages Function: proxy same-origin de /api/* a Render
+├── worker/
+│   └── index.ts             # Worker de Cloudflare: proxy same-origin de /api/* a Render
 ├── public/
-│   ├── _redirects           # Hace que cualquier ruta sirva index.html (SPA)
 │   └── favicon.svg
 ├── src/
 │   ├── main.tsx             # Punto de entrada: fuentes, estilos y montaje de React
 │   ├── app/
+│   │   ├── layout/          # Layout con sesión: sidebar desplegable y aviso legal
 │   │   ├── providers.tsx    # Providers globales (TanStack Query)
-│   │   └── router.tsx       # Definición de rutas
-│   ├── components/ui/       # Componentes base (Button, Card...) estilo shadcn/ui
+│   │   └── router.tsx       # Definición de rutas y guards
+│   ├── components/          # Estados de pantalla (carga, servidor despertando, error)
+│   │   └── ui/              # Componentes base (Button, Card...) estilo shadcn/ui
 │   ├── features/            # Una carpeta por funcionalidad: api, hooks, pantallas y tests
-│   │   └── health/
+│   │   ├── auth/            # Sesión, logout y protección de rutas
+│   │   ├── health/          # Estado del sistema (/estado)
+│   │   └── ...
 │   ├── lib/
-│   │   ├── api.ts           # Cliente Axios (baseURL /api, withCredentials)
+│   │   ├── api.ts           # Cliente Axios (baseURL /api, withCredentials y CSRF)
+│   │   ├── api-error.ts     # Códigos de error de la API -> mensajes en español
 │   │   ├── query-client.ts  # Configuración de TanStack Query
 │   │   └── utils.ts         # cn() para combinar clases de Tailwind
 │   ├── pages/               # Pantallas que no pertenecen a una feature (404)
@@ -75,10 +81,10 @@ phr-front/
 
 El navegador **siempre** llama a la API en el mismo dominio de la web, bajo `/api`. Así la cookie de sesión (httpOnly) es de primera parte y no hace falta CORS.
 
-| Ambiente              | Quién atiende `/api/*`                        | A dónde lo manda                                          |
-| --------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Local (`npm run dev`) | El proxy de Vite (`vite.config.ts`)           | `http://localhost:8000/*`                                 |
-| Staging               | La Pages Function `functions/api/[[path]].ts` | `BACKEND_URL/*` en Render, con el header `X-Proxy-Secret` |
+| Ambiente              | Quién atiende `/api/*`              | A dónde lo manda                                          |
+| --------------------- | ----------------------------------- | --------------------------------------------------------- |
+| Local (`npm run dev`) | El proxy de Vite (`vite.config.ts`) | `http://localhost:8000/*`                                 |
+| Staging               | El Worker `worker/index.ts`         | `BACKEND_URL/*` en Render, con el header `X-Proxy-Secret` |
 
 En los dos casos se quita el prefijo `/api`: `/api/health` llega al backend como `/health`.
 
@@ -121,9 +127,10 @@ El frontend funciona sin el backend, pero la pantalla va a mostrar "Sin respuest
 ```bash
 git clone https://github.com/Diegonr1791/PHR-Front.git
 cd PHR-Front
+git switch develop
 ```
 
-Descarga el código en una carpeta `PHR-Front` y te posiciona dentro.
+Descarga el código en una carpeta `PHR-Front`, te posiciona dentro y cambia a `develop`, la rama de trabajo.
 
 **3. Instalar las dependencias**
 
@@ -151,7 +158,7 @@ Arranca Vite en <http://localhost:5173>. Cada cambio que guardes se ve al instan
 
 **6. Probar que funciona**
 
-Abrí <http://localhost:5173>. Tenés que ver la pantalla "Estado del sistema" con:
+Abrí <http://localhost:5173/estado>. Tenés que ver la pantalla "Estado del sistema" con:
 
 - **API: En línea**, si el backend responde.
 - **Base de datos: Conectada**, si además el backend llega a Postgres.
@@ -175,25 +182,25 @@ Si responde `{"status":"ok"}`, el proxy de Vite llega al backend.
 npm run dev
 ```
 
-## Probar la Pages Function en local
+## Probar el Worker en local
 
 Esto no hace falta para el desarrollo diario. Sirve para probar el proxy que se usa en staging antes de desplegar.
 
-**1. Crear el archivo de variables de la Function**
+**1. Crear el archivo de variables del Worker**
 
 ```bash
 cp .dev.vars.example .dev.vars
 ```
 
-`.dev.vars` es el equivalente a `.env` para Wrangler. Define `BACKEND_URL` (a dónde reenviar) y `PROXY_SECRET`. No se sube al repo.
+`.dev.vars` es el equivalente a `.env` para Wrangler. Define `BACKEND_URL` (a dónde reenviar, pisa el valor de `wrangler.jsonc`) y `PROXY_SECRET`. No se sube al repo.
 
 **2. Compilar y servir como lo hace Cloudflare**
 
 ```bash
-npm run pages:dev
+npm run worker:dev
 ```
 
-Hace `npm run build` (genera `dist/`) y después `wrangler pages dev dist`, que emula Cloudflare Pages en <http://localhost:8788>: sirve los archivos estáticos y ejecuta `functions/api/[[path]].ts` para `/api/*`.
+Hace `npm run build` (genera `dist/`) y después `wrangler dev`, que emula Cloudflare en <http://localhost:8788> con la configuración de `wrangler.jsonc`: sirve los archivos de `dist/` y ejecuta `worker/index.ts` para `/api/*`.
 
 **3. Probar**
 
@@ -201,7 +208,7 @@ Hace `npm run build` (genera `dist/`) y después `wrangler pages dev dist`, que 
 curl http://localhost:8788/api/health
 ```
 
-Si responde `{"status":"ok"}`, la Function reenvió la petición al backend.
+Si responde `{"status":"ok"}`, el Worker reenvió la petición al backend.
 
 ## Variables de entorno
 
@@ -211,29 +218,29 @@ Si responde `{"status":"ok"}`, la Function reenvió la petición al backend.
 | ----------------------- | ----------------------- | -------------------------------------------------------- |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8000` | A dónde reenvía Vite las llamadas a `/api` en desarrollo |
 
-**Pages Function.** En local van en `.dev.vars`; en staging se cargan en el panel de Cloudflare Pages (Fase 5).
+**Worker.** `BACKEND_URL` está en `wrangler.jsonc` (no es secreto). `PROXY_SECRET` se carga en el panel de Cloudflare como **Secret** (Settings → Variables and Secrets). En local, las dos van en `.dev.vars`.
 
-| Variable       | Obligatoria | Descripción                                                                                                                         |
-| -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `BACKEND_URL`  | Sí          | URL base de la API, por ejemplo `https://phr-back.onrender.com`                                                                     |
-| `PROXY_SECRET` | Sí          | Secreto que se envía en `X-Proxy-Secret`. Debe ser igual al `PROXY_SECRET` del backend. En staging se carga como secreto encriptado |
+| Variable       | Obligatoria | Descripción                                                                                                                                    |
+| -------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKEND_URL`  | Sí          | URL base de la API. En staging: `https://phr-back-staging.onrender.com`                                                                        |
+| `PROXY_SECRET` | Sí          | Secreto que se envía en `X-Proxy-Secret`. Debe ser igual al `PROXY_SECRET` del backend. En staging se carga como Secret en el panel del Worker |
 
 ## Scripts disponibles
 
-| Comando                | Qué hace                                                                |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm run dev`          | Servidor de desarrollo con hot reload en el puerto 5173                 |
-| `npm run build`        | Chequea tipos (`tsc -b`) y genera la versión de producción en `dist/`   |
-| `npm run preview`      | Sirve `dist/` para revisar el build. No incluye la Pages Function       |
-| `npm run pages:dev`    | Build + emulador de Cloudflare Pages con la Function, en el puerto 8788 |
-| `npm run typecheck`    | Solo chequeo de tipos, sin generar archivos                             |
-| `npm run lint`         | ESLint sobre todo el proyecto                                           |
-| `npm run format`       | Reescribe los archivos con el formato de Prettier                       |
-| `npm run format:check` | Verifica el formato sin modificar nada (lo usa el CI)                   |
-| `npm test`             | Corre todos los tests una vez                                           |
-| `npm run test:watch`   | Corre los tests y los repite al guardar cambios                         |
+| Comando                | Qué hace                                                              |
+| ---------------------- | --------------------------------------------------------------------- |
+| `npm run dev`          | Servidor de desarrollo con hot reload en el puerto 5173               |
+| `npm run build`        | Chequea tipos (`tsc -b`) y genera la versión de producción en `dist/` |
+| `npm run preview`      | Sirve `dist/` para revisar el build. No incluye el proxy de `/api`    |
+| `npm run worker:dev`   | Build + emulador de Cloudflare con el Worker, en el puerto 8788       |
+| `npm run typecheck`    | Solo chequeo de tipos, sin generar archivos                           |
+| `npm run lint`         | ESLint sobre todo el proyecto                                         |
+| `npm run format`       | Reescribe los archivos con el formato de Prettier                     |
+| `npm run format:check` | Verifica el formato sin modificar nada (lo usa el CI)                 |
+| `npm test`             | Corre todos los tests una vez                                         |
+| `npm run test:watch`   | Corre los tests y los repite al guardar cambios                       |
 
-Antes de cada push conviene correr lo mismo que va a correr el CI (Fase 4):
+Antes de cada push conviene correr lo mismo que corre el CI en GitHub Actions (`.github/workflows/ci.yml`) en cada PR a `develop` o `main`:
 
 ```bash
 npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
@@ -269,12 +276,12 @@ El CLI lee `components.json` y crea el componente en `src/components/ui/`, ya us
 
 ## Ambientes y despliegue
 
-| Ambiente | Web                              | API                                   |
-| -------- | -------------------------------- | ------------------------------------- |
-| Local    | `npm run dev` (puerto 5173)      | PHR-Back en el puerto 8000            |
-| Staging  | Cloudflare Pages (`*.pages.dev`) | Render, a través de la Pages Function |
+| Ambiente | Web                                                     | API                         |
+| -------- | ------------------------------------------------------- | --------------------------- |
+| Local    | `npm run dev` (puerto 5173)                             | PHR-Back en el puerto 8000  |
+| Staging  | Cloudflare Workers (`phr-staging.<cuenta>.workers.dev`) | Render, a través del Worker |
 
-Cloudflare Pages ejecuta `npm run build`, publica `dist/` y despliega `functions/` automáticamente. La configuración se hace en la Fase 5.
+Cloudflare Workers Builds está conectado a este repo: en cada push a `develop` ejecuta `npm run build` y `npx wrangler deploy`, que publica `dist/` y el Worker según `wrangler.jsonc`. El `name` de `wrangler.jsonc` tiene que coincidir con el del Worker en el panel.
 
 ## Problemas comunes
 
@@ -286,7 +293,11 @@ Cloudflare Pages ejecuta `npm run build`, publica `dist/` y despliega `functions
 
 **Errores raros después de cambiar de rama.** Puede que cambiaron las dependencias. Corré `npm ci` de nuevo.
 
-**`npm run pages:dev` responde `proxy_not_configured`.** Falta el archivo `.dev.vars` o le faltan variables. Ver [Probar la Pages Function en local](#probar-la-pages-function-en-local).
+**`npm run worker:dev` (o staging) responde `proxy_not_configured`.** Falta `PROXY_SECRET`: en local, en `.dev.vars`; en staging, como Secret en el panel del Worker. Ver [Probar el Worker en local](#probar-el-worker-en-local).
+
+**El botón de Google no aparece o da error de origen.** En Google Cloud Console, en el cliente OAuth, el origen desde el que abrís la web tiene que estar en "Orígenes autorizados de JavaScript" (`http://localhost:5173` en local y la URL de staging). Sin `GOOGLE_CLIENT_ID` en el backend, la web oculta la opción de Google.
+
+**Hice merge a `develop` y staging no se actualizó.** Revisá que el repo esté habilitado en GitHub → Settings → Applications → Cloudflare Workers and Pages. Cloudflare no procesa los push que se hicieron mientras no tenía acceso: se actualiza con el siguiente.
 
 ## Cómo contribuir
 
