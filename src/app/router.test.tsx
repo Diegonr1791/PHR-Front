@@ -62,7 +62,7 @@ describe("protected routes", () => {
 
   it.each([
     [{ consent_required: true }, "/consentimiento", "Antes de seguir"],
-    [{ must_change_password: true }, "/cambiar-contrasena", "Cambiá tu contraseña"],
+    [{ must_change_password: true }, "/cambiar-contrasena", "Elegí una contraseña nueva"],
   ])("resolves pending accounts first (%o)", async (overrides, path, heading) => {
     vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(makeUser(overrides));
 

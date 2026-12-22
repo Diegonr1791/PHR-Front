@@ -6,7 +6,7 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 
 > Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
 >
-> Estado: Fase 7 en curso. Ya están el ingreso con email y con Google, el registro, el consentimiento, la protección de rutas y el layout con sidebar. El cambio de contraseña y la edición del perfil llegan en el paso 3. La pantalla "Estado del sistema" quedó en `/estado`.
+> Estado: Fase 7 en curso. Ya están el ingreso con email y con Google, el registro, el consentimiento, el cambio de contraseña (obligatorio y desde el perfil), la edición del perfil, la protección de rutas y el layout con sidebar. El panel de administración llega en la Fase 8. La pantalla "Estado del sistema" quedó en `/estado`.
 
 ---
 

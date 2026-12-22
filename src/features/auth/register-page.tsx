@@ -14,12 +14,11 @@ import { register } from "./api";
 import { ConsentChecks } from "./consent-checks";
 import { CONSENT_MISSING, hasFullConsent, type ConsentState } from "./consent";
 import { OrDivider } from "./divider";
+import { PASSWORD_HINT } from "./password-policy";
 import { GoogleSignIn } from "./google/google-sign-in";
 import type { AuthConfig, RegisterInput } from "./types";
 import { useCompleteLogin } from "./use-complete-login";
 import { useAuthConfig } from "./use-session";
-
-const PASSWORD_HINT = "Mínimo 10 caracteres, con al menos una letra y un número.";
 
 const linkClass = "font-semibold text-primary underline-offset-4 hover:underline";
 
