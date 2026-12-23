@@ -48,6 +48,12 @@ describe("overviewChart", () => {
     expect(labels.at(-1)).toBeLessThanOrEqual(height);
   });
 
+  it("deja lugar para escribir el valor encima del punto más alto", () => {
+    const series = [makeSeries({ points: [makePoint({ value: 10_000, level: "high" })] })];
+    const { lines } = overviewChart(series, ["estudio-1"]);
+    expect(lines[0]!.points[0]!.y).toBeGreaterThanOrEqual(28);
+  });
+
   it("deja afuera los análisis que no se pueden ubicar", () => {
     const series = [makeSeries({ points: [makePoint({ ref_low: null, ref_high: null })] })];
     expect(overviewChart(series, ["estudio-1"]).lines).toEqual([]);
