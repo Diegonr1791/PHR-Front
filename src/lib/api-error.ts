@@ -35,6 +35,22 @@ const MESSAGES: Record<string, string> = {
   cannot_reset_own_password: "Para cambiar tu contraseña usá Mi perfil.",
   last_admin: "Tiene que quedar al menos un administrador activo.",
   google_only_account: "Esta cuenta entra solo con Google: no tiene contraseña.",
+  // Estudios
+  record_not_found: "No encontramos ese estudio.",
+  file_not_found: "No encontramos ese archivo. Recargá la página.",
+  unsupported_file_type: "Este archivo no es un PDF, JPG, PNG o WEBP. Quitalo para continuar.",
+  file_too_large: "Pesa más de 20 MB. Quitalo para continuar.",
+  unreadable_file: "Está dañado o tiene contraseña. Quitalo para continuar.",
+  too_many_files: "Un estudio puede tener hasta 10 archivos.",
+  no_files: "Agregá al menos un archivo.",
+  invalid_record_status: "El estudio cambió mientras tanto. Recargá la página.",
+  storage_unavailable: "No pudimos acceder a los archivos. Probá de nuevo en unos minutos.",
+  // Lectura con IA
+  ai_daily_limit: "Llegaste al máximo de lecturas por hoy. Tus archivos quedan guardados.",
+  ai_unavailable: "El servicio de lectura no está respondiendo. Probá de nuevo más tarde.",
+  ai_quota_exceeded: "Se terminó el cupo de lecturas de hoy. Probá de nuevo mañana.",
+  ai_invalid_response: "La lectura no salió bien. Probá de nuevo.",
+  interrupted: "La lectura se cortó. Probá de nuevo.",
   // Generales
   validation_error: "Revisá los datos ingresados.",
   not_found: "No encontramos lo que buscabas.",

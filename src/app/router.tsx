@@ -17,6 +17,8 @@ import { HealthPage } from "@/features/health/health-page";
 import { HistoryPage } from "@/features/history/history-page";
 import { ChangePasswordPage } from "@/features/profile/change-password-page";
 import { ProfilePage } from "@/features/profile/profile-page";
+import { NewStudyPage } from "@/features/studies/new-study-page";
+import { StudyPage } from "@/features/studies/study-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 
 export const routes: RouteObject[] = [
@@ -42,6 +44,8 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { index: true, element: <HistoryPage /> },
+              { path: "estudios/nuevo", element: <NewStudyPage key="new" /> },
+              { path: "estudios/:studyId", element: <StudyPage /> },
               { path: "perfil", element: <ProfilePage /> },
               {
                 element: <RequireAdmin />,

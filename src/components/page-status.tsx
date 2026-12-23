@@ -3,13 +3,18 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useDelayedFlag } from "@/lib/use-delayed-flag";
+import { cn } from "@/lib/utils";
 
 /** Tiempo de espera a partir del cual se asume que Render está despertando. */
 export const WAKING_DELAY_MS = 3_000;
 
-function Spinner() {
+export function Spinner({ className = "size-8" }: { className?: string }) {
   return (
-    <svg className="size-8 animate-spin motion-reduce:animate-none" viewBox="0 0 32 32" aria-hidden>
+    <svg
+      className={cn("animate-spin motion-reduce:animate-none", className)}
+      viewBox="0 0 32 32"
+      aria-hidden
+    >
       <circle cx="16" cy="16" r="13" fill="none" className="stroke-border-subtle" strokeWidth="3" />
       <path
         d="M16 3a13 13 0 0 1 13 13"
