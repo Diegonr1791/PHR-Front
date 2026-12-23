@@ -45,6 +45,12 @@ const MESSAGES: Record<string, string> = {
   no_files: "Agregá al menos un archivo.",
   invalid_record_status: "El estudio cambió mientras tanto. Recargá la página.",
   storage_unavailable: "No pudimos acceder a los archivos. Probá de nuevo en unos minutos.",
+  record_changed: "Este estudio se modificó en otra pestaña o dispositivo.",
+  study_date_required: "Falta la fecha del estudio.",
+  study_date_in_future: "La fecha del estudio no puede ser posterior a hoy.",
+  duplicate_biomarker: "Hay un análisis repetido. Dejá uno solo.",
+  biomarker_not_found: "Uno de los análisis ya no está en la lista. Recargá la página.",
+  biomarker_exists: "Ese análisis ya está en la lista, quizás con otro nombre. Buscalo ahí.",
   // Lectura con IA
   ai_daily_limit: "Llegaste al máximo de lecturas por hoy. Tus archivos quedan guardados.",
   ai_unavailable: "El servicio de lectura no está respondiendo. Probá de nuevo más tarde.",

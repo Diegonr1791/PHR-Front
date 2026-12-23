@@ -7,23 +7,10 @@ import { apiError, makeUser, renderRoute } from "@/test/render-routes";
 
 import * as studiesApi from "./api";
 import { SLOW_READING_MS } from "./study-page";
-import type { StudyDetail, StudyFile, StudyPage, StudyRow } from "./types";
+import { makeResult as result, makeStudy as study } from "./test-data";
+import type { StudyFile, StudyPage, StudyRow } from "./types";
 
 const ID = "estudio-1";
-
-function study(overrides: Partial<StudyDetail> = {}): StudyDetail {
-  return {
-    id: ID,
-    status: "draft",
-    study_date: null,
-    laboratory: null,
-    error_code: null,
-    files: [],
-    results: [],
-    warnings: [],
-    ...overrides,
-  };
-}
 
 function saved(overrides: Partial<StudyFile> = {}): StudyFile {
   return {
@@ -99,7 +86,7 @@ describe("Mi historia", () => {
     renderRoute("/");
 
     const link = await screen.findByRole("link", { name: "10/06/2026" });
-    expect(link).toHaveAttribute("href", `/estudios/${ID}`);
+    expect(link).toHaveAttribute("href", `/estudios/${ID}/revisar`);
     expect(screen.getByRole("row", { name: /Laboratorio Ejemplo.*A revisar/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /Sin fecha.*Procesando/ })).toBeVisible();
     expect(screen.getByRole("link", { name: "Subir estudio" })).toBeVisible();
@@ -264,10 +251,7 @@ describe("Un estudio en curso", () => {
       .mockResolvedValue(
         study({
           status: "needs_review",
-          results: [
-            { id: "1", issues: [] },
-            { id: "2", issues: ["illegible"] },
-          ],
+          results: [result({ id: "1" }), result({ id: "2", issues: ["unusual_unit"] })],
           warnings: [{ code: "missing_row", name: "Urea" }],
         }),
       );

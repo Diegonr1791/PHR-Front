@@ -4,12 +4,13 @@
 # CSP: los scripts, estilos y fuentes son propios (las fuentes van en el bundle). Lo único de
 # afuera es Google Identity Services (script, iframe del botón y su hoja de estilos) y las fotos
 # de perfil de Google. Si se suma otro servicio externo, hay que agregarlo acá.
+# frame-src lleva 'self' para mostrar el PDF original de un estudio al lado de los valores.
 # style-src lleva 'unsafe-inline' porque el script de Google inyecta estilos en línea. Los
 # scripts siguen sin nada en línea, que es lo que importa contra XSS.
 # Referrer-Policy: Google Identity Services necesita el origen en el Referer, así que no puede
 # ser no-referrer. COOP: same-origin-allow-popups, que es lo que pide Google para su popup.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: https://*.googleusercontent.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: https://*.googleusercontent.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
