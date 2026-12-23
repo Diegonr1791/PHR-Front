@@ -146,6 +146,8 @@ function compress(position: number): number {
 
 const LABEL_HEIGHT = 26;
 const MIN_OVERVIEW_HEIGHT = 320;
+/** Lugar para el valor que se escribe encima del punto más alto. */
+const VALUE_HEIGHT = 30;
 
 export type OverviewLine = {
   series: EvolutionSeries;
@@ -173,7 +175,7 @@ export function overviewChart(series: EvolutionSeries[], studyIds: string[]) {
   const bottom = Math.min(-0.12, ...positions) - 0.08;
   const top = Math.max(1.12, ...positions) + 0.1;
   const y = (position: number) =>
-    height - 6 - ((position - bottom) / (top - bottom)) * (height - 12);
+    height - 6 - ((position - bottom) / (top - bottom)) * (height - 6 - VALUE_HEIGHT);
 
   const lines = placed.map(({ series: one, points }): OverviewLine => {
     const located = points.map(({ point, position }) => ({
