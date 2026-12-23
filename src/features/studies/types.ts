@@ -16,7 +16,8 @@ export type UploadedFile = StudyFile & { duplicate_of: StudyRef | null };
 
 export type Level = "low" | "normal" | "high";
 
-export type Section = "clinical_chemistry" | "hematology" | "hemostasis";
+export type Section =
+  "clinical_chemistry" | "hematology" | "hemostasis" | "viral_markers" | "immunology";
 
 /** Un análisis del catálogo: del general o propio del usuario. */
 export type Biomarker = {

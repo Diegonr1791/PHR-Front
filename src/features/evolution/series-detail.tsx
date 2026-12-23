@@ -99,7 +99,7 @@ export function SeriesDetail({ series, current, records, onSelect }: SeriesDetai
       </p>
       {points.length > 0 && <Chart key={biomarker_id} series={current} records={records} />}
       <HiddenNote
-        why="no son un número"
+        why={points.length > 0 ? "no son un número" : null}
         values={hidden.filter(({ reason }) => reason === "not_numeric")}
       />
       <HiddenNote
@@ -111,11 +111,11 @@ export function SeriesDetail({ series, current, records, onSelect }: SeriesDetai
 }
 
 /** Los resultados que el gráfico no puede mostrar, con el estudio de cada uno. */
-function HiddenNote({ why, values }: { why: string; values: HiddenValue[] }) {
+function HiddenNote({ why, values }: { why: string | null; values: HiddenValue[] }) {
   if (values.length === 0) return null;
   return (
     <div className="text-sm text-muted-foreground">
-      <p>No están en el gráfico porque {why}:</p>
+      <p>{why ? `No están en el gráfico porque ${why}:` : "Resultado de cada estudio:"}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {values.map(({ record_id, study_date, value_printed, unit_printed }) => (
           <li key={record_id}>
