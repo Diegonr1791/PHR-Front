@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { formatStudyDate } from "@/features/studies/format";
-import { isOutOfRange, levelLabel } from "@/features/studies/level";
+import { isOutOfRange } from "@/features/studies/level";
 import type { StudyRef } from "@/features/studies/types";
 import { cn } from "@/lib/utils";
 
@@ -13,53 +13,65 @@ import {
   type OverviewLine,
 } from "./chart";
 import { ChartScroll } from "./chart-scroll";
+import { SeriesPicker } from "./series-picker";
 import type { EvolutionPoint, EvolutionSeries } from "./types";
 import { useScrollToNewest } from "./use-scroll-to-newest";
 
-type Props = { title: string; series: EvolutionSeries[]; records: StudyRef[] };
+type Data = { title: string; series: EvolutionSeries[]; records: StudyRef[] };
+type OverviewChartProps = Data & {
+  /** Los mismos análisis en el orden del catálogo, que es el de la tabla. */
+  tableSeries: EvolutionSeries[];
+  visible: string[];
+  onVisibleChange: (visible: string[]) => void;
+};
 
-/** El gráfico principal: todos los análisis de la sección, cada uno según su referencia. */
-export function OverviewChart({ title, series, records }: Props) {
+/** El gráfico principal: los análisis elegidos de la sección, cada uno según su referencia. */
+export function OverviewChart({
+  title,
+  series,
+  tableSeries,
+  records,
+  visible,
+  onVisibleChange,
+}: OverviewChartProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<{ line: OverviewLine; index: number } | null>(null);
+  const shown = series.filter(({ biomarker_id }) => visible.includes(biomarker_id));
   const { height, maximumY, minimumY, lines } = overviewChart(
-    series,
+    shown,
     records.map(({ id }) => id),
   );
-  const selected =
-    lines.find((line) => line.series.biomarker_id === chosen) ??
-    lines.find((line) => line.outOfRange) ??
-    lines[0];
-  const unplaced = series.filter((one) => !lines.some((line) => line.series === one));
+  const selected = lines.find((line) => line.series.biomarker_id === chosen) ?? lines[0];
+  const unplaced = shown.filter((one) => !lines.some((line) => line.series === one));
   const select = (line: OverviewLine) => setChosen(line.series.biomarker_id);
 
   return (
-    <article className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-6">
-      <div>
-        <h2 className="text-2xl font-semibold">{title}, todos los análisis</h2>
-        <p className="max-w-[760px] text-[15px] text-muted-foreground">
-          Como cada análisis tiene su unidad, las líneas se ubican según su propia referencia:
-          dentro de la franja, entre el mínimo y el máximo, el valor es normal. Tocá un nombre para
-          ver sus valores.
-        </p>
+    <section aria-label={title} className="flex min-w-0 flex-col gap-6">
+      <div className="flex items-center justify-between gap-6">
+        <h2 className="text-2xl font-semibold">{title}</h2>
+        <SeriesPicker series={series} visible={visible} onChange={onVisibleChange} />
       </div>
-
+      {shown.length === 0 && (
+        <p className="py-10 text-muted-foreground">
+          Elegí al menos un análisis para ver el gráfico.
+        </p>
+      )}
       {selected && (
         <div className="grid grid-cols-[minmax(0,1fr)_230px]">
           <ChartScroll columns={records.length}>
             <div className="relative" style={{ height: height + 32 }}>
               <div
-                className="absolute inset-x-0 border-y-[1.5px] border-dashed border-muted-foreground/70 bg-surface"
+                className="absolute inset-x-0 border-y border-border"
                 style={{ top: maximumY, height: minimumY - maximumY }}
               />
               <span
-                className="absolute left-2 -translate-y-[22px] text-[13px] text-muted-foreground"
+                className="absolute left-0 -translate-y-[22px] text-[13px] text-muted-foreground"
                 style={{ top: maximumY }}
               >
                 Máximo
               </span>
               <span
-                className="absolute left-2 translate-y-[3px] text-[13px] text-muted-foreground"
+                className="absolute left-0 translate-y-[3px] text-[13px] text-muted-foreground"
                 style={{ top: minimumY }}
               >
                 Mínimo
@@ -74,15 +86,19 @@ export function OverviewChart({ title, series, records }: Props) {
                 {/* La línea elegida va última, para que quede encima de las demás. */}
                 {[...lines.filter((line) => line !== selected), selected].map((line) => (
                   <g key={line.series.biomarker_id} fill="none" strokeLinejoin="round">
-                    <path
-                      d={line.leader}
-                      className="stroke-border"
-                      vectorEffect="non-scaling-stroke"
-                    />
+                    {line === selected && (
+                      <path
+                        d={line.leader}
+                        className="stroke-border"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )}
                     <path
                       d={line.path}
-                      strokeWidth={line === selected ? 3 : 1.5}
-                      className={strokeClass(line, line === selected)}
+                      strokeWidth={line === selected ? 2.5 : 1.5}
+                      className={
+                        line === selected ? "stroke-primary" : "stroke-muted-foreground/45"
+                      }
                       vectorEffect="non-scaling-stroke"
                     />
                   </g>
@@ -103,18 +119,22 @@ export function OverviewChart({ title, series, records }: Props) {
                     )}
                     style={{ left: `${x}%`, top: y }}
                   >
-                    <span
-                      className={cn(
-                        "box-content rounded-full border-2 border-card",
-                        line === selected ? "size-2.5" : "size-1.5",
-                        dotClass(point, line === selected),
-                      )}
-                    />
+                    <span className={cn("rounded-full", dotClass(point, line === selected))} />
                   </span>
                 )),
               )}
               {selected.points.map(({ point, x, y }) => (
-                <ValueTag key={point.record_id} point={point} x={x} y={y} />
+                <span
+                  key={point.record_id}
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[28px] text-[15px] leading-tight font-semibold whitespace-nowrap [text-shadow:0_0_2px_var(--background),0_0_2px_var(--background),0_0_3px_var(--background),0_0_3px_var(--background)]",
+                    isOutOfRange(point.level) && "text-destructive",
+                  )}
+                  style={{ left: `${x}%`, top: clearAbove(lines, x, y) }}
+                >
+                  {valueWithLevel(point)}
+                </span>
               ))}
               {hovered && hovered.line.series !== selected.series && (
                 <HoverTag line={hovered.line} index={hovered.index} />
@@ -138,21 +158,27 @@ export function OverviewChart({ title, series, records }: Props) {
                 aria-pressed={line === selected}
                 onClick={() => select(line)}
                 className={cn(
-                  "absolute left-1 h-[26px] max-w-full -translate-y-1/2 truncate rounded-md px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-                  line === selected ? "bg-primary-tint font-semibold" : "hover:bg-surface",
-                  line.outOfRange
-                    ? "font-semibold text-destructive"
-                    : line !== selected && "text-muted-foreground",
+                  "absolute left-3 flex h-[26px] max-w-full -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-sm text-[15px] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40",
+                  line === selected ? "font-semibold" : "text-muted-foreground",
                 )}
                 style={{ top: line.labelY }}
               >
-                {line.series.name}
-                {line.outOfRange &&
-                  `, ${levelLabel(line.series.points.at(-1)?.level ?? null).toLowerCase()}`}
+                <span className="truncate">{line.series.name}</span>{" "}
+                <span
+                  className={cn("whitespace-nowrap", line.latest.outOfRange && "text-destructive")}
+                >
+                  {line.latest.text}
+                </span>
               </button>
             ))}
           </div>
         </div>
+      )}
+      {selected && (
+        <p className="text-sm text-muted-foreground">
+          Cada línea se ubica según su propia referencia: entre el mínimo y el máximo, el valor es
+          normal. Tocá un nombre para ver sus valores.
+        </p>
       )}
       {unplaced.length > 0 && (
         <p className="text-sm text-muted-foreground">
@@ -162,11 +188,11 @@ export function OverviewChart({ title, series, records }: Props) {
       )}
       <ValuesTable
         title={title}
-        series={series}
+        series={tableSeries}
         records={records}
         selectedId={selected?.series.biomarker_id}
       />
-    </article>
+    </section>
   );
 }
 
@@ -174,34 +200,19 @@ function dateOf(record: StudyRef): string {
   return record.study_date ? formatStudyDate(record.study_date) : "Sin fecha";
 }
 
-function strokeClass(line: OverviewLine, selected: boolean): string {
-  if (line.outOfRange) return "stroke-destructive";
-  return selected ? "stroke-primary" : "stroke-muted-foreground/60";
-}
-
+/** Lo que está fuera de referencia se nota en el punto, no en toda la línea. */
 function dotClass(point: EvolutionPoint, selected: boolean): string {
-  if (isOutOfRange(point.level)) return "bg-destructive";
-  return selected ? "bg-primary" : "bg-muted-foreground";
+  if (isOutOfRange(point.level))
+    return selected ? "size-2.5 bg-destructive" : "size-2 bg-destructive";
+  return selected ? "size-2.5 bg-primary" : "size-1 bg-muted-foreground/60";
 }
 
-const TAG =
-  "pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[34px] rounded-sm border bg-card px-1.5 py-0.5 text-sm leading-tight font-semibold whitespace-nowrap";
-
-function ValueTag({ point, x, y }: { point: EvolutionPoint; x: number; y: number }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        TAG,
-        isOutOfRange(point.level)
-          ? "border-destructive text-destructive"
-          : "border-primary text-primary",
-      )}
-      style={{ left: `${x}%`, top: y }}
-    >
-      {valueWithLevel(point)}
-    </span>
-  );
+/** Altura libre para escribir un valor: por encima de los puntos que tenga pegados arriba. */
+function clearAbove(lines: OverviewLine[], x: number, y: number): number {
+  return lines
+    .flatMap((line) => line.points.filter((point) => point.x === x && point.y < y))
+    .sort((a, b) => b.y - a.y)
+    .reduce((free, point) => (free - point.y < 34 ? point.y : free), y);
 }
 
 function HoverTag({ line, index }: { line: OverviewLine; index: number }) {
@@ -210,7 +221,7 @@ function HoverTag({ line, index }: { line: OverviewLine; index: number }) {
   return (
     <span
       aria-hidden
-      className={cn(TAG, "z-30 border-border")}
+      className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-[34px] rounded-sm border border-border bg-card px-1.5 py-0.5 text-sm leading-tight font-semibold whitespace-nowrap"
       style={{ left: `${located.x}%`, top: located.y }}
     >
       {line.series.name}: {valueWithLevel(located.point)} {line.series.unit}
@@ -219,10 +230,10 @@ function HoverTag({ line, index }: { line: OverviewLine; index: number }) {
 }
 
 /** Los mismos datos en una tabla, con los valores reales. */
-function ValuesTable({ title, series, records, selectedId }: Props & { selectedId?: string }) {
+function ValuesTable({ title, series, records, selectedId }: Data & { selectedId?: string }) {
   const scroller = useScrollToNewest(records.length);
   return (
-    <div ref={scroller} className="overflow-x-auto rounded-md border border-border-subtle">
+    <div ref={scroller} className="overflow-x-auto rounded-md border border-border-subtle bg-card">
       <table
         aria-label={`Valores de ${title.toLowerCase()} por fecha`}
         className="w-full text-left text-[15px] [&_td]:px-3 [&_td]:py-2 [&_td]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2"

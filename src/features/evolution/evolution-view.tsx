@@ -1,22 +1,21 @@
 import { useSearchParams } from "react-router";
 
 import { ErrorState, LoadingState } from "@/components/page-status";
-import { ToggleGroup } from "@/components/ui/toggle-group";
-import { isOutOfRange } from "@/features/studies/level";
 import { SECTIONS } from "@/features/studies/sections";
 import type { Section } from "@/features/studies/types";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 
+import { latestOf } from "./chart";
 import { OverviewChart } from "./overview-chart";
-import { SeriesCard } from "./series-card";
+import { SeriesDetail } from "./series-detail";
 import type { SectionSummary } from "./types";
 import { useEvolution } from "./use-evolution";
 
 const PERIODS = [
   { value: "todo", label: "Todo", years: null },
-  { value: "5", label: "Últimos 5 años", years: 5 },
-  { value: "1", label: "Último año", years: 1 },
+  { value: "5", label: "5 años", years: 5 },
+  { value: "1", label: "1 año", years: 1 },
 ];
 type Period = (typeof PERIODS)[number];
 const ALL: Period = { value: "todo", label: "Todo", years: null };
@@ -28,7 +27,10 @@ function startOf({ years }: Period): string | null {
   return new Intl.DateTimeFormat("en-CA").format(date);
 }
 
-/** Los gráficos. La sección y el período van en la dirección, para volver al mismo lugar. */
+/** Cuántos análisis se ven al entrar, si nadie eligió otra cosa. */
+const DEFAULT_VISIBLE = 5;
+
+/** Los gráficos. Todo lo que se elige va en la dirección, para volver al mismo lugar. */
 export function EvolutionView() {
   const [params, setParams] = useSearchParams();
   const section: Section =
@@ -41,9 +43,13 @@ export function EvolutionView() {
     setParams(
       (current) => {
         current.set(name, value);
+        if (name === "seccion") {
+          current.delete("analisis");
+          current.delete("detalle");
+        }
         return current;
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     );
 
   if (!data) {
@@ -60,16 +66,23 @@ export function EvolutionView() {
 
   const title = SECTIONS.find(({ id }) => id === data.section)?.title ?? "";
   // Primero los que tienen su último valor fuera de referencia.
-  const lastIsOut = (one: (typeof data.series)[number]) =>
-    isOutOfRange(one.points.at(-1)?.level) ? 0 : 1;
-  const sorted = [...data.series].sort((a, b) => lastIsOut(a) - lastIsOut(b));
+  const outOfRange = data.series.filter((one) => latestOf(one).outOfRange);
+  const sorted = [...outOfRange, ...data.series.filter((one) => !outOfRange.includes(one))];
+  const visible =
+    params.get("analisis")?.split(",") ??
+    sorted
+      .filter(({ points }) => points.length > 0)
+      .slice(0, Math.max(DEFAULT_VISIBLE, outOfRange.length))
+      .map(({ biomarker_id }) => biomarker_id);
+  const current =
+    sorted.find(({ biomarker_id }) => biomarker_id === params.get("detalle")) ?? sorted[0];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div role="group" aria-label="Sección" className="flex shrink-0 gap-3">
+    <div className="flex flex-col gap-8">
+      <div className="flex items-start justify-between gap-6 border-b border-border">
+        <div role="group" aria-label="Sección" className="-mb-px flex gap-8">
           {SECTIONS.map(({ id, title: label }) => (
-            <SectionButton
+            <SectionTab
               key={id}
               label={label}
               summary={data.sections.find((one) => one.section === id)}
@@ -78,20 +91,33 @@ export function EvolutionView() {
             />
           ))}
         </div>
-        <ToggleGroup
-          label="Período"
-          options={PERIODS}
-          value={period.value}
-          onChange={(value) => setParam("periodo", value)}
-        />
+        <div role="group" aria-label="Período" className="flex gap-6">
+          {PERIODS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={value === period.value}
+              onClick={() => setParam("periodo", value)}
+              className={cn(
+                TAB,
+                "text-[15px]",
+                value === period.value
+                  ? "font-semibold underline decoration-primary decoration-2 underline-offset-[7px]"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div
         aria-busy={evolution.isPlaceholderData}
-        className={cn("flex flex-col gap-6", evolution.isPlaceholderData && "opacity-60")}
+        className={cn("flex flex-col gap-12", evolution.isPlaceholderData && "opacity-60")}
       >
-        {data.series.length === 0 ? (
-          <p className="rounded-lg border border-border bg-card p-8 text-muted-foreground">
+        {!current ? (
+          <p className="text-muted-foreground">
             No hay valores de {title.toLowerCase()}{" "}
             {period.years ? "en este período" : "en tus estudios confirmados"}.
           </p>
@@ -100,15 +126,20 @@ export function EvolutionView() {
             <OverviewChart
               key={data.section}
               title={title}
-              series={data.series}
+              series={sorted}
+              tableSeries={data.series}
               records={data.records}
+              visible={sorted
+                .map(({ biomarker_id }) => biomarker_id)
+                .filter((id) => visible.includes(id))}
+              onVisibleChange={(ids) => setParam("analisis", ids.join(","))}
             />
-            <h2 className="mt-2 text-2xl font-semibold">Cada análisis por separado</h2>
-            <div className="grid grid-cols-2 items-start gap-5">
-              {sorted.map((series) => (
-                <SeriesCard key={series.biomarker_id} series={series} records={data.records} />
-              ))}
-            </div>
+            <SeriesDetail
+              series={sorted}
+              current={current}
+              records={data.records}
+              onSelect={(id) => setParam("detalle", id)}
+            />
           </>
         )}
       </div>
@@ -116,7 +147,10 @@ export function EvolutionView() {
   );
 }
 
-function SectionButton({
+const TAB =
+  "cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
+
+function SectionTab({
   label,
   summary,
   selected,
@@ -134,21 +168,21 @@ function SectionButton({
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        "min-h-16 rounded-md border px-5 py-2.5 text-left leading-snug outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
-        selected ? "border-primary bg-primary-tint" : "border-border bg-card hover:bg-surface",
+        TAB,
+        "flex items-baseline gap-2 border-b-2 pb-2.5 whitespace-nowrap",
+        selected
+          ? "border-primary font-semibold"
+          : "border-transparent text-muted-foreground hover:text-foreground",
       )}
     >
-      <span className="block text-[17px] font-semibold">{label}</span>
-      <span
-        className={cn("block text-sm", outOfRange ? "text-destructive" : "text-muted-foreground")}
-      >
-        {summaryLabel(summary?.biomarkers_count ?? 0, outOfRange)}
-      </span>
+      {label}
+      {outOfRange > 0 ? (
+        <span className="text-sm font-normal text-destructive">
+          {outOfRange} fuera <span className="sr-only">de referencia</span>
+        </span>
+      ) : (
+        !summary?.biomarkers_count && <span className="text-sm font-normal">sin valores</span>
+      )}
     </button>
   );
-}
-
-function summaryLabel(count: number, outOfRange: number): string {
-  if (count === 0) return "Sin valores";
-  return outOfRange > 0 ? `${outOfRange} fuera de referencia` : "Nada fuera de referencia";
 }

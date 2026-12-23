@@ -84,25 +84,61 @@ afterEach(() => vi.restoreAllMocks());
 describe("Evolución", () => {
   it("abre en química clínica, con lo que está fuera de referencia destacado y primero", async () => {
     renderRoute("/");
-    expect(
-      await screen.findByRole("heading", { name: "Química clínica, todos los análisis" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Química clínica" })).toBeVisible();
     expect(screen.getByText("1 estudio. El último es del 10/06/2026.")).toBeVisible();
     expect(screen.getByRole("button", { name: /Química clínica/ })).toHaveTextContent(
       "1 fuera de referencia",
     );
-    expect(screen.getByRole("button", { name: /Hemostasia/ })).toHaveTextContent("Sin valores");
-    expect(screen.getByRole("button", { name: "LDL, alto" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /Hemostasia/ })).toHaveTextContent("sin valores");
+    expect(screen.getByRole("button", { name: "LDL 141 Alto" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(
-      screen.getAllByRole("article").flatMap((card) => card.getAttribute("aria-label") ?? []),
-    ).toEqual(["LDL", "Glucosa", "Bilirrubina directa"]);
+    // De a un análisis por vez.
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article", { name: "LDL" })).toBeVisible();
+  });
+
+  it("se elige qué análisis se ven en el gráfico, y queda en la dirección", async () => {
+    const { router } = renderRoute("/");
+    const names = () =>
+      within(screen.getByRole("group", { name: "Análisis para destacar" }))
+        .getAllByRole("button")
+        .map((button) => button.textContent);
+    // Lo que no se puede graficar no se muestra de entrada.
+    const picker = await screen.findByRole("button", { name: "2 de 3 análisis" });
+    expect(names()).toEqual(["LDL 141 Alto", "Glucosa 97"]);
+
+    await userEvent.click(picker);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Glucosa" }));
+    expect(names()).toEqual(["LDL 141 Alto"]);
+    expect(router.state.location.search).toBe("?analisis=ldl");
+    await userEvent.click(screen.getByRole("button", { name: "Ninguno" }));
+    expect(screen.getByText(/Elegí al menos un análisis/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Todos" }));
+    expect(screen.getByRole("button", { name: "Todos los análisis" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Fuera de referencia" }));
+    expect(names()).toEqual(["LDL 141 Alto"]);
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 de 3 análisis" })).toHaveFocus();
+  });
+
+  it("recorre los gráficos individuales con la lista y con las flechas", async () => {
+    renderRoute("/");
+    await userEvent.selectOptions(await screen.findByLabelText("Análisis"), "Glucosa");
+    expect(screen.getByRole("article", { name: "Glucosa" })).toHaveTextContent("2 de 3");
+    await userEvent.click(screen.getByRole("button", { name: "Análisis siguiente" }));
+    expect(screen.getByRole("article", { name: "Bilirrubina directa" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Análisis siguiente" }));
+    expect(screen.getByRole("article", { name: "LDL" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Análisis anterior" }));
+    expect(screen.getByRole("article", { name: "Bilirrubina directa" })).toBeVisible();
   });
 
   it("muestra los valores reales en una tabla, con lo que no se puede graficar", async () => {
-    renderRoute("/");
+    renderRoute("/?analisis=ldl,glucosa,bilirrubina");
     const table = await screen.findByRole("table", { name: /Valores de química clínica/ });
     expect(within(table).getByRole("row", { name: /^Glucosa/ })).toHaveTextContent(
       "Glucosa70 a 100 mg/dL9097",
@@ -115,7 +151,7 @@ describe("Evolución", () => {
   });
 
   it("de un punto se llega al estudio del que salió", async () => {
-    renderRoute("/");
+    renderRoute("/?detalle=glucosa");
     const card = await screen.findByRole("article", { name: "Glucosa" });
     expect(card).toHaveTextContent("+7,8%");
     await userEvent.click(
@@ -132,7 +168,7 @@ describe("Evolución", () => {
 
   it("destaca otro análisis al elegir su nombre", async () => {
     renderRoute("/");
-    const glucose = await screen.findByRole("button", { name: "Glucosa" });
+    const glucose = await screen.findByRole("button", { name: "Glucosa 97" });
     await userEvent.click(glucose);
     expect(glucose).toHaveAttribute("aria-pressed", "true");
   });
@@ -140,8 +176,8 @@ describe("Evolución", () => {
   it("cambia de sección y de período, y lo recuerda en la dirección", async () => {
     const { router } = renderRoute("/");
     await userEvent.click(await screen.findByRole("button", { name: /Hemograma/ }));
-    expect(await screen.findByRole("heading", { name: /^Hemograma, todos/ })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Último año" }));
+    expect(await screen.findByRole("heading", { name: "Hemograma" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "1 año" }));
     await waitFor(() =>
       expect(evolutionApi.getEvolution).toHaveBeenLastCalledWith(
         "hematology",
@@ -163,7 +199,7 @@ describe("Evolución", () => {
     vi.mocked(evolutionApi.getEvolution).mockRejectedValueOnce(apiError(500, "internal_error"));
     renderRoute("/");
     await userEvent.click(await screen.findByRole("button", { name: /reintentar|de nuevo/i }));
-    expect(await screen.findByRole("heading", { name: /todos los análisis/ })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Química clínica" })).toBeVisible();
   });
 });
 

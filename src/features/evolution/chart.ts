@@ -38,6 +38,41 @@ export function formatRange(low: number | null, high: number | null): string {
   return "sin referencia";
 }
 
+export type Latest = {
+  /** Como se escribe al lado del nombre: "97" o "212 Alto". */
+  text: string;
+  value: string;
+  unit: string;
+  label: string;
+  outOfRange: boolean;
+};
+
+/** El resultado más nuevo, aunque sea uno que no se puede graficar, como "< 0,10". */
+export function latestOf({ points, hidden, unit }: EvolutionSeries): Latest {
+  const last = points.at(-1);
+  const newest = hidden
+    .filter(({ study_date }) => !last || study_date > last.study_date)
+    .sort((a, b) => a.study_date.localeCompare(b.study_date))
+    .at(-1);
+  if (newest || !last) {
+    const value = newest?.value_printed ?? "";
+    return {
+      text: value,
+      value,
+      unit: newest?.unit_printed ?? "",
+      label: "Sin clasificar",
+      outOfRange: false,
+    };
+  }
+  return {
+    text: valueWithLevel(last),
+    value: formatValue(last.value),
+    unit,
+    label: levelLabel(last.level),
+    outOfRange: isOutOfRange(last.level),
+  };
+}
+
 /** Centro de la columna de un estudio, en porcentaje del ancho. */
 export function columnCenter(index: number, count: number): number {
   return ((index + 0.5) / count) * 100;
@@ -52,9 +87,9 @@ export function linePath(points: Position[]): string {
 
 // ---- Un análisis solo, en su unidad ----
 
-export const CARD_HEIGHT = 150;
+export const DETAIL_HEIGHT = 200;
 
-export function cardChart(points: EvolutionPoint[]) {
+export function detailChart(points: EvolutionPoint[]) {
   const all = points
     .flatMap((point) => [point.value, point.ref_low, point.ref_high])
     .filter((value) => value !== null);
@@ -65,25 +100,20 @@ export function cardChart(points: EvolutionPoint[]) {
   const bottom = min - margin * (points.some((point) => point.level === "low") ? 3 : 1);
   const top = max + margin * 1.6;
   const y = (value: number) =>
-    CARD_HEIGHT - 4 - ((value - bottom) / (top - bottom)) * (CARD_HEIGHT - 22);
+    DETAIL_HEIGHT - 4 - ((value - bottom) / (top - bottom)) * (DETAIL_HEIGHT - 22);
 
-  let band = "";
   let limits = "";
   points.forEach(({ ref_low, ref_high }, index) => {
-    if (ref_low === null && ref_high === null) return;
     const start = (index / points.length) * 100;
     const end = ((index + 1) / points.length) * 100;
-    const high = ref_high === null ? 0 : y(ref_high);
-    const low = ref_low === null ? CARD_HEIGHT : y(ref_low);
-    band += `M${start} ${high}H${end}V${low}H${start}Z`;
-    if (ref_high !== null) limits += `M${start} ${high}H${end}`;
-    if (ref_low !== null) limits += `M${start} ${low}H${end}`;
+    if (ref_high !== null) limits += `M${start} ${y(ref_high)}H${end}`;
+    if (ref_low !== null) limits += `M${start} ${y(ref_low)}H${end}`;
   });
   const positions = points.map(({ value }, index) => ({
     x: columnCenter(index, points.length),
     y: y(value),
   }));
-  return { y, band, limits, positions, line: linePath(positions) };
+  return { y, limits, positions, line: linePath(positions) };
 }
 
 // ---- Todos los análisis juntos, cada uno según su referencia ----
@@ -115,11 +145,11 @@ function compress(position: number): number {
 }
 
 const LABEL_HEIGHT = 26;
-const MIN_OVERVIEW_HEIGHT = 340;
+const MIN_OVERVIEW_HEIGHT = 320;
 
 export type OverviewLine = {
   series: EvolutionSeries;
-  outOfRange: boolean;
+  latest: Latest;
   points: (Position & { point: EvolutionPoint })[];
   path: string;
   /** Altura de la etiqueta con el nombre: cerca del final de la línea, sin taparse con otras. */
@@ -153,7 +183,7 @@ export function overviewChart(series: EvolutionSeries[], studyIds: string[]) {
     }));
     return {
       series: one,
-      outOfRange: isOutOfRange(one.points.at(-1)?.level),
+      latest: latestOf(one),
       points: located,
       path: linePath(located),
       labelY: located.at(-1)?.y ?? 0,
