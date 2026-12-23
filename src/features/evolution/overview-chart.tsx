@@ -43,15 +43,25 @@ export function OverviewChart({
   );
   const selected = lines.find((line) => line.series.biomarker_id === chosen) ?? lines[0];
   const unplaced = shown.filter((one) => !lines.some((line) => line.series === one));
+  // Los marcadores virales suelen informarse con palabras: no hay nada para dibujar.
+  const onlyText = series.every(
+    ({ points, hidden }) =>
+      points.length === 0 && hidden.every(({ reason }) => reason === "not_numeric"),
+  );
   const select = (line: OverviewLine) => setChosen(line.series.biomarker_id);
 
   return (
     <section aria-label={title} className="flex min-w-0 flex-col gap-6">
       <div className="flex items-center justify-between gap-6">
         <h2 className="text-2xl font-semibold">{title}</h2>
-        <SeriesPicker series={series} visible={visible} onChange={onVisibleChange} />
+        {!onlyText && <SeriesPicker series={series} visible={visible} onChange={onVisibleChange} />}
       </div>
-      {shown.length === 0 && (
+      {onlyText && (
+        <p className="text-muted-foreground">
+          Estos resultados no son números, así que se comparan en la tabla y no en un gráfico.
+        </p>
+      )}
+      {!onlyText && shown.length === 0 && (
         <p className="py-10 text-muted-foreground">
           Elegí al menos un análisis para ver el gráfico.
         </p>
@@ -180,7 +190,7 @@ export function OverviewChart({
           normal. Tocá un nombre para ver sus valores.
         </p>
       )}
-      {unplaced.length > 0 && (
+      {!onlyText && unplaced.length > 0 && (
         <p className="text-sm text-muted-foreground">
           No se pueden ubicar en este gráfico, porque falta su referencia o el resultado no es un
           número: {unplaced.map(({ name }) => name).join(", ")}.

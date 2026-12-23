@@ -79,8 +79,8 @@ export function EvolutionView() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-start justify-between gap-6 border-b border-border">
-        <div role="group" aria-label="Sección" className="-mb-px flex gap-8">
+      <div className="flex flex-wrap-reverse items-end justify-between gap-x-6 gap-y-3 border-b border-border">
+        <div role="group" aria-label="Sección" className="-mb-px flex gap-7">
           {SECTIONS.map(({ id, title: label }) => (
             <SectionTab
               key={id}
@@ -91,7 +91,7 @@ export function EvolutionView() {
             />
           ))}
         </div>
-        <div role="group" aria-label="Período" className="flex gap-6">
+        <div role="group" aria-label="Período" className="ml-auto flex gap-6">
           {PERIODS.map(({ value, label }) => (
             <button
               key={value}

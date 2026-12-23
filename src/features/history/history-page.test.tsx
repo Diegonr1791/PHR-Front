@@ -21,6 +21,8 @@ const EVOLUTION: Evolution = {
     { section: "clinical_chemistry", biomarkers_count: 3, out_of_range_count: 1 },
     { section: "hematology", biomarkers_count: 2, out_of_range_count: 0 },
     { section: "hemostasis", biomarkers_count: 0, out_of_range_count: 0 },
+    { section: "viral_markers", biomarkers_count: 1, out_of_range_count: 0 },
+    { section: "immunology", biomarkers_count: 0, out_of_range_count: 0 },
   ],
   records: [
     { id: "estudio-0", study_date: "2025-05-14", laboratory: "Laboratorio Muestra" },
@@ -123,6 +125,38 @@ describe("Evolución", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "1 de 3 análisis" })).toHaveFocus();
+  });
+
+  it("si los resultados son palabras, los compara en la tabla y sin gráfico", async () => {
+    const text = (record_id: string, study_date: string) => ({
+      record_id,
+      study_date,
+      value_printed: "No reactivo",
+      unit_printed: null,
+      reason: "not_numeric" as const,
+    });
+    vi.mocked(evolutionApi.getEvolution).mockResolvedValue({
+      ...EVOLUTION,
+      section: "viral_markers",
+      series: [
+        makeSeries({
+          biomarker_id: "hbsag",
+          name: "Hepatitis B: HBsAg",
+          unit: "",
+          points: [],
+          hidden: [text("estudio-0", "2025-05-14"), text("estudio-1", "2026-06-10")],
+        }),
+      ],
+    });
+    renderRoute("/?seccion=viral_markers");
+
+    expect(await screen.findByRole("heading", { name: "Marcadores virales" })).toBeVisible();
+    expect(screen.getByText(/se comparan en la tabla y no en un gráfico/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /análisis$/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("row", { name: /Hepatitis B: HBsAg.*No reactivo.*No reactivo/ }),
+    ).toBeVisible();
+    expect(screen.getByRole("article")).toHaveTextContent("Resultado de cada estudio:");
   });
 
   it("recorre los gráficos individuales con la lista y con las flechas", async () => {
