@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { errorMessage, getApiError, getErrorMessage } from "@/lib/api-error";
 import { useDelayedFlag } from "@/lib/use-delayed-flag";
 
+import { ConfirmedStudy } from "./confirmed-study";
 import { DiscardButton } from "./discard-button";
 import { StudyHeader, UploadHeader } from "./study-header";
 import type { StudyDetail } from "./types";
 import { UploadPanel } from "./upload-panel";
 import { useReadingProgress, useRetryReading, useStudy } from "./use-studies";
 
-/** Un estudio en curso: lo que se muestra depende de su estado en el servidor. */
+/** Un estudio: lo que se muestra depende de su estado en el servidor. */
 export function StudyPage() {
   const { studyId = "" } = useParams();
   const study = useStudy(studyId);
@@ -32,6 +33,7 @@ export function StudyPage() {
   }
 
   const { data } = study;
+  if (data.status === "confirmed") return <ConfirmedStudy study={data} />;
   return (
     <>
       {data.status === "draft" ? <UploadHeader /> : <StudyHeader title="Subir un estudio" />}
@@ -120,22 +122,20 @@ function Steps({ done }: { done: boolean }) {
 }
 
 function ReadyPanel({ study }: { study: StudyDetail }) {
-  const confirmed = study.status === "confirmed";
   return (
     <Panel>
-      <PanelTitle title={confirmed ? "Este estudio ya está confirmado" : "Ya leímos tu estudio"}>
-        {foundLabel(study.results.length)} {!confirmed && attentionLabel(study)}
+      <PanelTitle title="Ya leímos tu estudio">
+        {foundLabel(study.results.length)} {attentionLabel(study)}
       </PanelTitle>
-      {!confirmed && <Steps done />}
+      <Steps done />
       <div className="flex gap-3">
         <Button asChild>
-          <Link to={`/estudios/${study.id}/revisar`}>
-            {confirmed ? "Ver o corregir los valores" : "Revisar los valores"}
-          </Link>
+          <Link to={`/estudios/${study.id}/revisar`}>Revisar los valores</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link to="/">{confirmed ? "Volver a Mi historia" : "Más tarde"}</Link>
+          <Link to="/">Más tarde</Link>
         </Button>
+        <DiscardButton studyId={study.id} />
       </div>
     </Panel>
   );

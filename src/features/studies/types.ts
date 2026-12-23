@@ -67,7 +67,13 @@ export type StudyReview = {
   results: (ResultValues & { id: string | null })[];
 };
 
-export type StudyRow = StudyRef & { status: StudyStatus; created_at: string };
+export type StudyRow = StudyRef & {
+  status: StudyStatus;
+  /** `null` si todavía no se confirmaron los valores. */
+  out_of_range_count: number | null;
+  created_at: string;
+  deleted_at: string | null;
+};
 
 export type StudyPage = { items: StudyRow[]; total: number; page: number; page_size: number };
 

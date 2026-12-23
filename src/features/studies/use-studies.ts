@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { getApiError } from "@/lib/api-error";
@@ -10,12 +10,16 @@ import {
   getStudy,
   listBiomarkers,
   listStudies,
+  restoreStudy,
   saveReview,
   startReading,
+  type StudiesQuery,
 } from "./api";
 import type { StudyReview } from "./types";
 
 const STUDIES_KEY = ["studies"] as const;
+/** La usan los gráficos: cambian cada vez que se guarda, elimina o recupera un estudio. */
+export const EVOLUTION_KEY = [...STUDIES_KEY, "evolution"] as const;
 const LIST_KEY = [...STUDIES_KEY, "list"] as const;
 const detailKey = (id: string) => [...STUDIES_KEY, "detail", id] as const;
 const BIOMARKERS_KEY = ["biomarkers"] as const;
@@ -25,13 +29,20 @@ const STATUS_INTERVAL_MS = 3_000;
 const LIST_INTERVAL_MS = 10_000;
 
 /** Mientras haya un estudio leyéndose, la lista se actualiza sola. */
-export function useStudies() {
+export function useStudies(query: StudiesQuery) {
   return useQuery({
-    queryKey: LIST_KEY,
-    queryFn: listStudies,
+    queryKey: [...LIST_KEY, query],
+    queryFn: () => listStudies(query),
     refetchInterval: ({ state }) =>
       state.data?.items.some((study) => study.status === "processing") ? LIST_INTERVAL_MS : false,
   });
+}
+
+function refreshHistory(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: LIST_KEY }),
+    queryClient.invalidateQueries({ queryKey: EVOLUTION_KEY }),
+  ]);
 }
 
 export function useStudy(id: string) {
@@ -86,9 +97,15 @@ export function useRetryReading(id: string) {
   return useMutation({ mutationFn: () => requestReading(id), onSuccess: () => refresh(id) });
 }
 
-export function useDiscardStudy() {
-  const refresh = useRefreshStudies();
-  return useMutation({ mutationFn: archiveStudy, onSuccess: () => refresh() });
+/** Eliminar o descartar: es una baja lógica, y se puede recuperar. */
+export function useArchiveStudy() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: archiveStudy, onSuccess: () => refreshHistory(queryClient) });
+}
+
+export function useRestoreStudy() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: restoreStudy, onSuccess: () => refreshHistory(queryClient) });
 }
 
 export function useSaveReview(id: string) {
@@ -97,7 +114,7 @@ export function useSaveReview(id: string) {
     mutationFn: (review: StudyReview) => saveReview(id, review),
     onSuccess: (study) => {
       queryClient.setQueryData(detailKey(id), study);
-      return queryClient.invalidateQueries({ queryKey: LIST_KEY });
+      return refreshHistory(queryClient);
     },
   });
 }

@@ -1,0 +1,316 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import * as authApi from "@/features/auth/api";
+import * as evolutionApi from "@/features/evolution/api";
+import { makePoint, makeSeries } from "@/features/evolution/test-data";
+import type { Evolution } from "@/features/evolution/types";
+import * as studiesApi from "@/features/studies/api";
+import { makeResult, makeRow, makeStudy } from "@/features/studies/test-data";
+import type { Biomarker, StudyPage, StudyRow } from "@/features/studies/types";
+import { apiError, makeUser, renderRoute } from "@/test/render-routes";
+
+function page(items: StudyRow[], total = items.length): StudyPage {
+  return { items, total, page: 1, page_size: 20 };
+}
+
+const EVOLUTION: Evolution = {
+  section: "clinical_chemistry",
+  sections: [
+    { section: "clinical_chemistry", biomarkers_count: 3, out_of_range_count: 1 },
+    { section: "hematology", biomarkers_count: 2, out_of_range_count: 0 },
+    { section: "hemostasis", biomarkers_count: 0, out_of_range_count: 0 },
+  ],
+  records: [
+    { id: "estudio-0", study_date: "2025-05-14", laboratory: "Laboratorio Muestra" },
+    { id: "estudio-1", study_date: "2026-06-10", laboratory: "Laboratorio Ejemplo" },
+  ],
+  series: [
+    makeSeries({
+      points: [
+        makePoint({ record_id: "estudio-0", study_date: "2025-05-14", value: 90 }),
+        makePoint({ change: 7, change_percent: 7.8 }),
+      ],
+    }),
+    makeSeries({
+      biomarker_id: "ldl",
+      name: "LDL",
+      points: [makePoint({ value: 141, ref_low: null, ref_high: 130, level: "high" })],
+    }),
+    makeSeries({
+      biomarker_id: "bilirrubina",
+      name: "Bilirrubina directa",
+      points: [],
+      hidden: [
+        {
+          record_id: "estudio-1",
+          study_date: "2026-06-10",
+          value_printed: "< 0,10",
+          unit_printed: "mg/dL",
+          reason: "not_numeric",
+        },
+      ],
+    }),
+  ],
+};
+
+const CATALOG: Biomarker[] = [
+  {
+    id: "glucosa",
+    name: "Glucosa",
+    section: "clinical_chemistry",
+    canonical_unit: "mg/dL",
+    is_own: false,
+  },
+];
+
+beforeEach(() => {
+  // jsdom puede no traer el diálogo modal.
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  vi.spyOn(authApi, "getCurrentUser").mockResolvedValue(makeUser());
+  vi.spyOn(studiesApi, "listStudies").mockResolvedValue(page([makeRow()]));
+  vi.spyOn(studiesApi, "listBiomarkers").mockResolvedValue(CATALOG);
+  vi.spyOn(studiesApi, "archiveStudy").mockResolvedValue();
+  vi.spyOn(studiesApi, "restoreStudy").mockResolvedValue();
+  vi.spyOn(evolutionApi, "getEvolution").mockImplementation((section) =>
+    Promise.resolve({ ...EVOLUTION, section }),
+  );
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("Evolución", () => {
+  it("abre en química clínica, con lo que está fuera de referencia destacado y primero", async () => {
+    renderRoute("/");
+    expect(
+      await screen.findByRole("heading", { name: "Química clínica, todos los análisis" }),
+    ).toBeVisible();
+    expect(screen.getByText("1 estudio. El último es del 10/06/2026.")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Química clínica/ })).toHaveTextContent(
+      "1 fuera de referencia",
+    );
+    expect(screen.getByRole("button", { name: /Hemostasia/ })).toHaveTextContent("Sin valores");
+    expect(screen.getByRole("button", { name: "LDL, alto" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getAllByRole("article").flatMap((card) => card.getAttribute("aria-label") ?? []),
+    ).toEqual(["LDL", "Glucosa", "Bilirrubina directa"]);
+  });
+
+  it("muestra los valores reales en una tabla, con lo que no se puede graficar", async () => {
+    renderRoute("/");
+    const table = await screen.findByRole("table", { name: /Valores de química clínica/ });
+    expect(within(table).getByRole("row", { name: /^Glucosa/ })).toHaveTextContent(
+      "Glucosa70 a 100 mg/dL9097",
+    );
+    expect(within(table).getByRole("row", { name: /^LDL/ })).toHaveTextContent("Sin dato141 Alto");
+    expect(within(table).getByRole("row", { name: /^Bilirrubina/ })).toHaveTextContent(
+      "< 0,10 mg/dL",
+    );
+    expect(screen.getByText(/No se pueden ubicar.*Bilirrubina directa\./)).toBeVisible();
+  });
+
+  it("de un punto se llega al estudio del que salió", async () => {
+    renderRoute("/");
+    const card = await screen.findByRole("article", { name: "Glucosa" });
+    expect(card).toHaveTextContent("+7,8%");
+    await userEvent.click(
+      within(card).getByRole("button", {
+        name: "Glucosa, 10/06/2026: 97 mg/dL, normal. Variación: +7 mg/dL",
+      }),
+    );
+    expect(card).toHaveTextContent("10/06/2026, Laboratorio Ejemplo");
+    expect(within(card).getByRole("link", { name: "Ver el estudio" })).toHaveAttribute(
+      "href",
+      "/estudios/estudio-1",
+    );
+  });
+
+  it("destaca otro análisis al elegir su nombre", async () => {
+    renderRoute("/");
+    const glucose = await screen.findByRole("button", { name: "Glucosa" });
+    await userEvent.click(glucose);
+    expect(glucose).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("cambia de sección y de período, y lo recuerda en la dirección", async () => {
+    const { router } = renderRoute("/");
+    await userEvent.click(await screen.findByRole("button", { name: /Hemograma/ }));
+    expect(await screen.findByRole("heading", { name: /^Hemograma, todos/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Último año" }));
+    await waitFor(() =>
+      expect(evolutionApi.getEvolution).toHaveBeenLastCalledWith(
+        "hematology",
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      ),
+    );
+    expect(router.state.location.search).toBe("?seccion=hematology&periodo=1");
+  });
+
+  it("avisa si el período no tiene valores", async () => {
+    vi.mocked(evolutionApi.getEvolution).mockResolvedValue({ ...EVOLUTION, series: [] });
+    renderRoute("/?periodo=1");
+    expect(
+      await screen.findByText("No hay valores de química clínica en este período."),
+    ).toBeVisible();
+  });
+
+  it("si los gráficos fallan, permite reintentar", async () => {
+    vi.mocked(evolutionApi.getEvolution).mockRejectedValueOnce(apiError(500, "internal_error"));
+    renderRoute("/");
+    await userEvent.click(await screen.findByRole("button", { name: /reintentar|de nuevo/i }));
+    expect(await screen.findByRole("heading", { name: /todos los análisis/ })).toBeVisible();
+  });
+});
+
+describe("Estudios", () => {
+  it("sin nada confirmado abre la lista", async () => {
+    vi.mocked(studiesApi.listStudies).mockResolvedValue(
+      page([makeRow({ status: "needs_review", out_of_range_count: null })]),
+    );
+    renderRoute("/");
+    expect(await screen.findByRole("row", { name: /Sin confirmar.*A revisar/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Evolución" }));
+    expect(screen.getByText(/Los gráficos aparecen cuando confirmás/)).toBeVisible();
+    expect(evolutionApi.getEvolution).not.toHaveBeenCalled();
+  });
+
+  it("pasa de página", async () => {
+    vi.mocked(studiesApi.listStudies).mockResolvedValue(page([makeRow()], 21));
+    renderRoute("/?ver=estudios");
+    expect(await screen.findByText("Página 1 de 2")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(await screen.findByText("Página 2 de 2")).toBeVisible();
+    expect(studiesApi.listStudies).toHaveBeenLastCalledWith({ deleted: false, page: 2 });
+  });
+
+  it("recupera un estudio eliminado", async () => {
+    vi.mocked(studiesApi.listStudies).mockImplementation(({ deleted }) =>
+      Promise.resolve(page(deleted ? [makeRow({ deleted_at: "2026-12-23T15:00:00Z" })] : [])),
+    );
+    renderRoute("/");
+    await userEvent.click(await screen.findByRole("link", { name: "Ver los estudios eliminados" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Recuperar el estudio del 10/06/2026" }),
+    );
+    expect(vi.mocked(studiesApi.restoreStudy).mock.calls[0]?.[0]).toBe("estudio-1");
+  });
+
+  it("compara dos estudios, el más viejo primero", async () => {
+    vi.mocked(studiesApi.listStudies).mockResolvedValue(
+      page([
+        makeRow(),
+        makeRow({ id: "estudio-0", study_date: "2025-05-14" }),
+        makeRow({ id: "estudio-x", study_date: "2024-01-02" }),
+      ]),
+    );
+    vi.spyOn(studiesApi, "getStudy").mockImplementation((id) =>
+      Promise.resolve(
+        id === "estudio-1"
+          ? makeStudy({
+              id,
+              status: "confirmed",
+              study_date: "2026-06-10",
+              results: [
+                makeResult({ value_printed: "118", value_numeric: 118, level: "high" }),
+                makeResult({ id: "b", biomarker_id: null, name_printed: "Ferritina" }),
+              ],
+            })
+          : makeStudy({
+              id,
+              status: "confirmed",
+              study_date: "2025-05-14",
+              results: [
+                makeResult({ value_printed: "100", value_numeric: 100 }),
+                makeResult({
+                  id: "b",
+                  biomarker_id: null,
+                  name_printed: "ferritina",
+                  unit_printed: "ng/mL",
+                }),
+              ],
+            }),
+      ),
+    );
+    renderRoute("/?ver=estudios");
+    expect(await screen.findByRole("button", { name: "Comparar" })).toBeDisabled();
+    await userEvent.click(screen.getByLabelText("Comparar el estudio del 10/06/2026"));
+    await userEvent.click(screen.getByLabelText("Comparar el estudio del 14/05/2025"));
+    expect(screen.getByLabelText("Comparar el estudio del 02/01/2024")).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    const row = await screen.findByRole("row", { name: /^Glucosa/ });
+    expect(row).toHaveTextContent(/100 mg\/dL.*118 Alto mg\/dL.*\+18 \(\+18%\)/);
+    expect(screen.getByRole("row", { name: /^Ferritina/ })).toHaveTextContent("Otra unidad");
+  });
+});
+
+describe("Detalle de un estudio", () => {
+  const STUDY = makeStudy({
+    status: "confirmed",
+    study_date: "2026-06-10",
+    laboratory: "Laboratorio Ejemplo",
+    notes: "Control anual",
+    files: [
+      {
+        id: "archivo-1",
+        position: 1,
+        original_name: "analisis.pdf",
+        content_type: "application/pdf",
+        size_bytes: 2048,
+        created_at: "2026-12-23T15:00:00Z",
+      },
+    ],
+    results: [
+      makeResult({ value_printed: "118", value_numeric: 118, level: "high" }),
+      makeResult({
+        id: "b",
+        biomarker_id: null,
+        name_printed: "Ferritina",
+        value_printed: "Negativo",
+        level: null,
+      }),
+    ],
+  });
+  beforeEach(() => {
+    vi.spyOn(studiesApi, "getStudy").mockResolvedValue(STUDY);
+  });
+
+  it("muestra los valores impresos, las notas y los originales", async () => {
+    renderRoute("/estudios/estudio-1");
+    expect(await screen.findByRole("heading", { name: "Estudio del 10/06/2026" })).toBeVisible();
+    expect(screen.getByText("Laboratorio Ejemplo. 2 valores, 1 fuera de referencia")).toBeVisible();
+    expect(await screen.findByRole("row", { name: /Glucosa.*118 mg\/dL.*Alto/ })).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Otros valores" })).getByRole("row", {
+        name: /Ferritina.*Negativo.*Sin clasificar/,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Control anual")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Descargar analisis.pdf" })).toHaveAttribute(
+      "download",
+      "analisis.pdf",
+    );
+    expect(screen.getByRole("link", { name: "Corregir" })).toHaveAttribute(
+      "href",
+      "/estudios/estudio-1/revisar",
+    );
+  });
+
+  it("elimina recién después de confirmar", async () => {
+    vi.mocked(studiesApi.archiveStudy).mockRejectedValueOnce(apiError(500, "internal_error"));
+    const { router } = renderRoute("/estudios/estudio-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
+    expect(studiesApi.archiveStudy).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "¿Eliminar este estudio?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+    expect(await within(dialog).findByRole("alert")).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+    expect(await screen.findByText(/Eliminamos el estudio/)).toBeVisible();
+    expect(router.state.location.search).toBe("?ver=estudios");
+  });
+});

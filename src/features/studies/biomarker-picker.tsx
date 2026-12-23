@@ -5,12 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/api-error";
 
-import { GROUPS } from "./review";
+import { SECTIONS } from "./sections";
 import type { Biomarker, Section } from "./types";
 import { useCreateBiomarker } from "./use-studies";
 
 const CREATE = "create";
-const SECTIONS = GROUPS.filter((group): group is [Section, string] => group[0] !== "other");
 
 type PickerProps = {
   catalog: Biomarker[];
@@ -57,7 +56,7 @@ export function BiomarkerPicker({
     >
       <option value="">Elegir análisis</option>
       <option value={CREATE}>No está en la lista: agregarlo</option>
-      {SECTIONS.map(([section, title]) => (
+      {SECTIONS.map(({ id: section, title }) => (
         <optgroup key={section} label={title}>
           {catalog
             .filter((biomarker) => biomarker.section === section)
@@ -116,7 +115,7 @@ function NewBiomarkerForm({
         value={section}
         onChange={(event) => setSection(event.target.value as Section)}
       >
-        {SECTIONS.map(([value, title]) => (
+        {SECTIONS.map(({ id: value, title }) => (
           <option key={value} value={value}>
             {title}
           </option>

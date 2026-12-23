@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useBlocker, useNavigate, useParams } from "react-router";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorState, LoadingState } from "@/components/page-status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { getApiError, getErrorMessage } from "@/lib/api-error";
 
 import { describeStudy, formatLongDate } from "./format";
-import { LeaveDialog } from "./leave-dialog";
 import { OriginalViewer } from "./original-viewer";
 import { countPending, reviewReducer, startReview, toRequest } from "./review";
 import { ReviewTables } from "./review-table";
@@ -245,7 +245,15 @@ function ReviewForm({
         </div>
       </div>
       {blocker.state === "blocked" && (
-        <LeaveDialog onStay={() => blocker.reset()} onLeave={() => blocker.proceed()} />
+        <ConfirmDialog
+          title="¿Salir sin guardar?"
+          cancelLabel="Seguir revisando"
+          confirmLabel="Salir sin guardar"
+          onCancel={() => blocker.reset()}
+          onConfirm={() => blocker.proceed()}
+        >
+          Vas a perder las correcciones que hiciste. El estudio y sus archivos quedan guardados.
+        </ConfirmDialog>
       )}
     </>
   );

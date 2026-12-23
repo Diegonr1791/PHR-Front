@@ -1,4 +1,4 @@
-import type { StudyDetail, StudyResult } from "./types";
+import type { StudyDetail, StudyResult, StudyRow } from "./types";
 
 /** Datos inventados para los tests. */
 export function makeStudy(overrides: Partial<StudyDetail> = {}): StudyDetail {
@@ -31,6 +31,19 @@ export function makeResult(overrides: Partial<StudyResult> = {}): StudyResult {
     ref_high: 100,
     level: "normal",
     issues: [],
+    ...overrides,
+  };
+}
+
+export function makeRow(overrides: Partial<StudyRow> = {}): StudyRow {
+  return {
+    id: "estudio-1",
+    status: "confirmed",
+    study_date: "2026-06-10",
+    laboratory: "Laboratorio Ejemplo",
+    out_of_range_count: 0,
+    created_at: "2026-12-23T15:00:00Z",
+    deleted_at: null,
     ...overrides,
   };
 }

@@ -13,6 +13,7 @@ import {
 import { LoginPage } from "@/features/auth/login-page";
 import { RegisterPage } from "@/features/auth/register-page";
 import { PENDING_ROUTES } from "@/features/auth/routes";
+import { ComparePage } from "@/features/evolution/compare-page";
 import { HealthPage } from "@/features/health/health-page";
 import { HistoryPage } from "@/features/history/history-page";
 import { ChangePasswordPage } from "@/features/profile/change-password-page";
@@ -44,8 +45,9 @@ export const routes: RouteObject[] = [
           {
             element: <AppLayout />,
             children: [
-              { index: true, element: <HistoryPage /> },
+              { index: true, element: <HistoryPage />, handle: WIDE_LAYOUT },
               { path: "estudios/nuevo", element: <NewStudyPage key="new" /> },
+              { path: "estudios/comparar", element: <ComparePage /> },
               { path: "estudios/:studyId", element: <StudyPage /> },
               {
                 path: "estudios/:studyId/revisar",
