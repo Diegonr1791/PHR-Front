@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { SeriesCard } from "./series-card";
+import { SeriesDetail } from "./series-detail";
 import { makePoint, makeSeries } from "./test-data";
 import type { HiddenValue } from "./types";
 
@@ -19,14 +19,16 @@ function renderCard(hidden: HiddenValue) {
     points: [makePoint({ value: 212, level: "high" })],
     hidden: [hidden],
   });
-  render(<SeriesCard series={series} records={[]} />, { wrapper: MemoryRouter });
+  render(<SeriesDetail series={[series]} current={series} records={[]} onSelect={() => {}} />, {
+    wrapper: MemoryRouter,
+  });
   return screen.getByRole("article");
 }
 
-describe("SeriesCard", () => {
+describe("SeriesDetail", () => {
   it("arriba muestra el resultado más nuevo aunque no se pueda graficar", () => {
     const card = renderCard(HIDDEN);
-    expect(card).toHaveTextContent(/< 0,10 mg\/dLSin clasificar/);
+    expect(card).toHaveTextContent(/< 0,10 mg\/dL Sin clasificar/);
     expect(card).toHaveTextContent("No están en el gráfico porque no son un número:");
     expect(screen.getByRole("link", { name: "Estudio del 01/08/2026" })).toHaveAttribute(
       "href",
@@ -35,6 +37,8 @@ describe("SeriesCard", () => {
   });
 
   it("si lo que no se puede graficar es más viejo, arriba va el último valor", () => {
-    expect(renderCard({ ...HIDDEN, study_date: "2020-08-01" })).toHaveTextContent(/212 mg\/dLAlto/);
+    expect(renderCard({ ...HIDDEN, study_date: "2020-08-01" })).toHaveTextContent(
+      /212 mg\/dL Alto/,
+    );
   });
 });

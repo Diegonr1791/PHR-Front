@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  cardChart,
+  DETAIL_HEIGHT,
+  detailChart,
   formatChange,
   formatRange,
   formatValue,
@@ -53,12 +54,14 @@ describe("overviewChart", () => {
   });
 });
 
-it("cardChart deja todo adentro aunque haya un solo valor y sin referencia", () => {
-  const { positions, band } = cardChart([makePoint({ value: 0, ref_low: null, ref_high: null })]);
-  expect(band).toBe("");
+it("detailChart deja todo adentro aunque haya un solo valor y sin referencia", () => {
+  const { positions, limits } = detailChart([
+    makePoint({ value: 0, ref_low: null, ref_high: null }),
+  ]);
+  expect(limits).toBe("");
   expect(positions[0]!.x).toBe(50);
   expect(positions[0]!.y).toBeGreaterThan(0);
-  expect(positions[0]!.y).toBeLessThan(150);
+  expect(positions[0]!.y).toBeLessThan(DETAIL_HEIGHT);
 });
 
 it("escribe los números como se usan acá", () => {
