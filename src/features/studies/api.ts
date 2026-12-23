@@ -15,13 +15,19 @@ const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 // El encabezado admite 2000 caracteres y cada letra codificada puede ocupar hasta 12.
 const MAX_NAME_LENGTH = 160;
 
-export const STUDIES_PAGE_SIZE = 20;
+export type StudySort =
+  "study_date" | "laboratory" | "out_of_range_count" | "created_at" | "status" | "deleted_at";
+export type StudiesQuery = {
+  deleted: boolean;
+  page: number;
+  pageSize: number;
+  sort: StudySort;
+  order: "asc" | "desc";
+};
 
-export type StudiesQuery = { deleted: boolean; page: number };
-
-export async function listStudies({ deleted, page }: StudiesQuery): Promise<StudyPage> {
+export async function listStudies({ pageSize, ...query }: StudiesQuery): Promise<StudyPage> {
   const { data } = await api.get<StudyPage>("/v1/records", {
-    params: { deleted, page, page_size: STUDIES_PAGE_SIZE },
+    params: { ...query, page_size: pageSize },
   });
   return data;
 }

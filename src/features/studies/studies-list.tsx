@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 
+import { SortHeader, type SortOrder } from "@/components/sort-header";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api-error";
 
+import type { StudySort } from "./api";
 import { formatStudyDate } from "./format";
 import type { StudyRow, StudyStatus } from "./types";
 import { useRestoreStudy } from "./use-studies";
@@ -27,25 +29,51 @@ function dateLabel({ study_date }: StudyRow): string {
   return study_date ? formatStudyDate(study_date) : "Sin fecha";
 }
 
+type Sorting = { sort: StudySort; order: SortOrder; onSort: (sort: StudySort) => void };
+
+const COLUMNS: { sort: StudySort; label: string }[] = [
+  { sort: "study_date", label: "Fecha" },
+  { sort: "laboratory", label: "Laboratorio" },
+  { sort: "out_of_range_count", label: "Fuera de referencia" },
+  { sort: "created_at", label: "Subido" },
+  { sort: "status", label: "Estado" },
+];
+const DELETED_COLUMNS: typeof COLUMNS = [
+  { sort: "study_date", label: "Fecha" },
+  { sort: "laboratory", label: "Laboratorio" },
+  { sort: "created_at", label: "Subido" },
+  { sort: "deleted_at", label: "Eliminado" },
+];
+
+function SortHeaders({ columns, sorting }: { columns: typeof COLUMNS; sorting: Sorting }) {
+  return columns.map(({ sort, label }) => (
+    <SortHeader
+      key={sort}
+      label={label}
+      order={sort === sorting.sort ? sorting.order : null}
+      onSort={() => sorting.onSort(sort)}
+    />
+  ));
+}
+
 type StudiesListProps = {
   studies: StudyRow[];
+  sorting: Sorting;
   /** Los elegidos para comparar. Como mucho son dos. */
   selected: string[];
   onToggle: (id: string) => void;
 };
 
-export function StudiesList({ studies, selected, onToggle }: StudiesListProps) {
+export function StudiesList({ studies, sorting, selected, onToggle }: StudiesListProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <table className={TABLE}>
         <thead className="bg-surface text-[13px] text-muted-foreground">
           <tr>
-            <th scope="col">Comparar</th>
-            <th scope="col">Fecha</th>
-            <th scope="col">Laboratorio</th>
-            <th scope="col">Fuera de referencia</th>
-            <th scope="col">Subido</th>
-            <th scope="col">Estado</th>
+            <th scope="col" className="font-semibold">
+              Comparar
+            </th>
+            <SortHeaders columns={COLUMNS} sorting={sorting} />
           </tr>
         </thead>
         <tbody>
@@ -83,7 +111,13 @@ export function StudiesList({ studies, selected, onToggle }: StudiesListProps) {
   );
 }
 
-export function DeletedStudiesList({ studies }: { studies: StudyRow[] }) {
+export function DeletedStudiesList({
+  studies,
+  sorting,
+}: {
+  studies: StudyRow[];
+  sorting: Sorting;
+}) {
   const restore = useRestoreStudy();
 
   return (
@@ -97,10 +131,7 @@ export function DeletedStudiesList({ studies }: { studies: StudyRow[] }) {
         <table className={TABLE}>
           <thead className="bg-surface text-[13px] text-muted-foreground">
             <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Laboratorio</th>
-              <th scope="col">Subido</th>
-              <th scope="col">Eliminado</th>
+              <SortHeaders columns={DELETED_COLUMNS} sorting={sorting} />
               <th scope="col">
                 <span className="sr-only">Acciones</span>
               </th>

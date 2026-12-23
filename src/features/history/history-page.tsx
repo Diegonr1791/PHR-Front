@@ -6,6 +6,7 @@ import { SuccessMessage } from "@/components/success-message";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import { EvolutionView } from "@/features/evolution/evolution-view";
+import type { StudiesQuery } from "@/features/studies/api";
 import { STUDY_DELETED } from "@/features/studies/confirmed-study";
 import { formatStudyDate } from "@/features/studies/format";
 import { STUDY_SAVED } from "@/features/studies/review-page";
@@ -20,9 +21,18 @@ const TABS = [
   { value: "estudios", label: "Estudios" },
 ];
 
+// Para el resumen y para avisar qué falta confirmar alcanza con los más nuevos.
+const LATEST: StudiesQuery = {
+  deleted: false,
+  page: 1,
+  pageSize: 100,
+  sort: "study_date",
+  order: "desc",
+};
+
 /** La pantalla principal: los gráficos y la lista de estudios. */
 export function HistoryPage() {
-  const studies = useStudies({ deleted: false, page: 1 });
+  const studies = useStudies(LATEST);
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const view = params.get("ver");
