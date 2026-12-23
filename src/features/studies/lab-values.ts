@@ -94,7 +94,7 @@ export function parseReference(
   let text = clean(printed);
   // "4 - 10 10^3/µL": la unidad tiene números.
   if (clean(unit)) text = text.replaceAll(clean(unit), " ");
-  text = text.replace(AGE, " ");
+  text = text.replaceAll("%", " ").replace(AGE, " "); // "70% - 130%"
   const count = text.match(new RegExp(NUMBER, "g"))?.length ?? 0;
   const parse = (token: string | undefined) => (token ? toNumber(token, reportMark) : null);
 
