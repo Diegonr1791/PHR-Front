@@ -16,6 +16,8 @@ import { PENDING_ROUTES } from "@/features/auth/routes";
 import { ComparePage } from "@/features/evolution/compare-page";
 import { HealthPage } from "@/features/health/health-page";
 import { HistoryPage } from "@/features/history/history-page";
+import { EditVisitPage, NewVisitPage } from "@/features/medication/visit-form-page";
+import { VisitPage } from "@/features/medication/visit-page";
 import { ChangePasswordPage } from "@/features/profile/change-password-page";
 import { ProfilePage } from "@/features/profile/profile-page";
 import { NewStudyPage } from "@/features/studies/new-study-page";
@@ -52,6 +54,13 @@ export const routes: RouteObject[] = [
               {
                 path: "estudios/:studyId/revisar",
                 element: <ReviewPage />,
+                handle: WIDE_LAYOUT,
+              },
+              { path: "medicacion/nueva", element: <NewVisitPage />, handle: WIDE_LAYOUT },
+              { path: "medicacion/:visitId", element: <VisitPage /> },
+              {
+                path: "medicacion/:visitId/corregir",
+                element: <EditVisitPage />,
                 handle: WIDE_LAYOUT,
               },
               { path: "perfil", element: <ProfilePage /> },

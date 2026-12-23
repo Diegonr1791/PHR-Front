@@ -51,6 +51,12 @@ const MESSAGES: Record<string, string> = {
   duplicate_biomarker: "Hay un análisis repetido. Dejá uno solo.",
   biomarker_not_found: "Uno de los análisis ya no está en la lista. Recargá la página.",
   biomarker_exists: "Ese análisis ya está en la lista, quizás con otro nombre. Buscalo ahí.",
+  // Medicación
+  visit_not_found: "No encontramos esa visita.",
+  visit_changed: "Esta visita se modificó en otra pestaña o dispositivo.",
+  visit_not_deleted: "Esa visita ya no está eliminada. Recargá la página.",
+  visit_date_in_future: "La fecha de la visita no puede ser posterior a hoy.",
+  duplicate_medication: "Hay un medicamento repetido. Dejá uno solo.",
   // Lectura con IA
   ai_daily_limit: "Llegaste al máximo de lecturas por hoy. Tus archivos quedan guardados.",
   ai_unavailable: "El servicio de lectura no está respondiendo. Probá de nuevo más tarde.",

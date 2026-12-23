@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingState } from "@/components/page-status";
 import { SuccessMessage } from "@/components/success-message";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup } from "@/components/ui/toggle-group";
 import { EvolutionView } from "@/features/evolution/evolution-view";
 import type { StudiesQuery } from "@/features/studies/api";
 import { STUDY_DELETED } from "@/features/studies/confirmed-study";
@@ -14,12 +13,9 @@ import type { StudyPage } from "@/features/studies/types";
 import { useStudies } from "@/features/studies/use-studies";
 import { getErrorMessage } from "@/lib/api-error";
 
+import { HistoryTabs } from "./history-tabs";
+import { MedicationTab } from "./medication-tab";
 import { StudiesView } from "./studies-view";
-
-const TABS = [
-  { value: "evolucion", label: "Evolución" },
-  { value: "estudios", label: "Estudios" },
-];
 
 // Para el resumen y para avisar qué falta confirmar alcanza con los más nuevos.
 const LATEST: StudiesQuery = {
@@ -30,12 +26,18 @@ const LATEST: StudiesQuery = {
   order: "desc",
 };
 
-/** La pantalla principal: los gráficos y la lista de estudios. */
+/** La pantalla principal: los gráficos, la lista de estudios y la medicación. */
 export function HistoryPage() {
+  const [params] = useSearchParams();
+  const view = params.get("ver");
+  if (view === "medicacion") return <MedicationTab key="active" deleted={false} />;
+  if (view === "visitas-eliminadas") return <MedicationTab key="deleted" deleted />;
+  return <StudiesTabs view={view} />;
+}
+
+function StudiesTabs({ view }: { view: string | null }) {
   const studies = useStudies(LATEST);
   const { state } = useLocation();
-  const [params, setParams] = useSearchParams();
-  const view = params.get("ver");
   const { data } = studies;
 
   if (!data) {
@@ -75,16 +77,14 @@ export function HistoryPage() {
       {view === "eliminados" ? (
         <StudiesView key="deleted" deleted />
       ) : data.total === 0 ? (
-        <EmptyHistory />
+        <>
+          <HistoryTabs value={view === "evolucion" ? "evolucion" : "estudios"} />
+          <EmptyHistory />
+        </>
       ) : (
         <>
           <div className="flex items-center gap-5">
-            <ToggleGroup
-              label="Vista"
-              options={TABS}
-              value={showEvolution ? "evolucion" : "estudios"}
-              onChange={(value) => setParams({ ver: value })}
-            />
+            <HistoryTabs value={showEvolution ? "evolucion" : "estudios"} />
             {showEvolution && <PendingNotice studies={data} />}
           </div>
           {!showEvolution ? (
