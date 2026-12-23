@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import { Link, Navigate, useBlocker, useNavigate, useParams } from "react-router";
+import { useReducer, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorState, LoadingState } from "@/components/page-status";
@@ -7,6 +7,8 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiError, getErrorMessage } from "@/lib/api-error";
+import { today } from "@/lib/today";
+import { useUnsavedChanges } from "@/lib/use-unsaved-changes";
 
 import { describeStudy, formatLongDate } from "./format";
 import { OriginalViewer } from "./original-viewer";
@@ -96,15 +98,7 @@ function ReviewForm({
   const scanned = study.warnings.some((warning) => warning.code === "no_text");
   const changedElsewhere = save.isError && getApiError(save.error).code === "record_changed";
 
-  const blocker = useBlocker(
-    ({ nextLocation }) => state.touched && nextLocation.state !== STUDY_SAVED,
-  );
-  useEffect(() => {
-    if (!state.touched) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [state.touched]);
+  const blocker = useUnsavedChanges(state.touched, STUDY_SAVED);
 
   const submit = () => {
     save.mutate(toRequest(state), {
@@ -257,11 +251,6 @@ function ReviewForm({
       )}
     </>
   );
-}
-
-/** Hoy en la zona horaria del usuario, con el formato de `<input type="date">`. */
-function today(): string {
-  return new Intl.DateTimeFormat("en-CA").format(new Date());
 }
 
 function pendingLabel(count: number): string {

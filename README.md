@@ -62,6 +62,7 @@ phr-front/
 │   ├── features/            # Una carpeta por funcionalidad: api, hooks, pantallas y tests
 │   │   ├── auth/            # Sesión, logout y protección de rutas
 │   │   ├── health/          # Estado del sistema (/estado)
+│   │   ├── medication/      # Medicación por visita médica
 │   │   ├── studies/         # Estudios médicos: subida de archivos y avance de la lectura
 │   │   └── ...
 │   ├── lib/
