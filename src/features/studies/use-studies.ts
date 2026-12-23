@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { getApiError } from "@/lib/api-error";
@@ -33,6 +39,8 @@ export function useStudies(query: StudiesQuery) {
   return useQuery({
     queryKey: [...LIST_KEY, query],
     queryFn: () => listStudies(query),
+    // Al ordenar o pasar de página, la tabla anterior queda a la vista hasta que llega la nueva.
+    placeholderData: keepPreviousData,
     refetchInterval: ({ state }) =>
       state.data?.items.some((study) => study.status === "processing") ? LIST_INTERVAL_MS : false,
   });

@@ -179,13 +179,60 @@ describe("Estudios", () => {
     expect(evolutionApi.getEvolution).not.toHaveBeenCalled();
   });
 
-  it("pasa de página", async () => {
-    vi.mocked(studiesApi.listStudies).mockResolvedValue(page([makeRow()], 21));
-    renderRoute("/?ver=estudios");
-    expect(await screen.findByText("Página 1 de 2")).toBeVisible();
+  it("pasa de página, y siempre dice cuántos hay", async () => {
+    vi.mocked(studiesApi.listStudies).mockImplementation(({ page: number }) =>
+      Promise.resolve({ ...page([makeRow()], 11), page: number }),
+    );
+    const { router } = renderRoute("/?ver=estudios");
+    expect(await screen.findByText("Mostrando 1 a 10 de 11")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
-    expect(await screen.findByText("Página 2 de 2")).toBeVisible();
-    expect(studiesApi.listStudies).toHaveBeenLastCalledWith({ deleted: false, page: 2 });
+    expect(await screen.findByText("Mostrando 11 a 11 de 11")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+    expect(router.state.location.search).toContain("pagina=2");
+  });
+
+  it("ordena por cualquier columna y vuelve a la primera página", async () => {
+    vi.mocked(studiesApi.listStudies).mockResolvedValue(page([makeRow()], 11));
+    const { router } = renderRoute("/?ver=estudios&pagina=2");
+    const column = (name: string) => screen.getByRole("columnheader", { name });
+    const sortBy = (name: string) =>
+      userEvent.click(within(column(name)).getByRole("button", { name }));
+
+    expect(await screen.findByRole("columnheader", { name: "Fecha" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+    for (const [name, sort, order] of [
+      ["Laboratorio", "laboratory", "asc"],
+      ["Laboratorio", "laboratory", "desc"],
+      ["Fuera de referencia", "out_of_range_count", "desc"],
+      ["Subido", "created_at", "desc"],
+      ["Estado", "status", "asc"],
+      ["Fecha", "study_date", "desc"],
+      ["Fecha", "study_date", "asc"],
+    ] as const) {
+      await sortBy(name);
+      await waitFor(() =>
+        expect(studiesApi.listStudies).toHaveBeenLastCalledWith(
+          expect.objectContaining({ deleted: false, page: 1, sort, order }),
+        ),
+      );
+      expect(column(name)).toHaveAttribute(
+        "aria-sort",
+        order === "asc" ? "ascending" : "descending",
+      );
+    }
+    expect(router.state.location.search).toBe("?ver=estudios&pagina=1&orden=fecha&sentido=asc");
+  });
+
+  it("si la página quedó vacía, ofrece volver a la primera", async () => {
+    vi.mocked(studiesApi.listStudies).mockImplementation(({ page: number }) =>
+      Promise.resolve(page(number === 1 ? [makeRow()] : [], 1)),
+    );
+    renderRoute("/?ver=estudios&pagina=3");
+    await userEvent.click(await screen.findByRole("button", { name: "Ir a la primera página" }));
+    expect(await screen.findByText("Mostrando 1 a 1 de 1")).toBeVisible();
   });
 
   it("recupera un estudio eliminado", async () => {

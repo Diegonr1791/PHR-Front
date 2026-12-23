@@ -1,19 +1,25 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
+import { Pagination } from "@/components/pagination";
 import { ErrorState, LoadingState } from "@/components/page-status";
 import { Button } from "@/components/ui/button";
 import { DeletedStudiesList, StudiesList } from "@/features/studies/studies-list";
-import { STUDIES_PAGE_SIZE } from "@/features/studies/api";
+import type { StudySort } from "@/features/studies/api";
 import { useStudies } from "@/features/studies/use-studies";
 import { getErrorMessage } from "@/lib/api-error";
+
+import { readListParams, sortBy, writeListParams, type ListParams } from "./list-params";
+
+const PAGE_SIZE = 10;
 
 /** La lista de estudios, o la de los eliminados. */
 export function StudiesView({ deleted }: { deleted: boolean }) {
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const list = readListParams(params);
   const [selected, setSelected] = useState<string[]>([]);
-  const studies = useStudies({ deleted, page });
+  const studies = useStudies({ deleted, pageSize: PAGE_SIZE, ...list });
 
   if (!studies.data) {
     return studies.isError ? (
@@ -24,7 +30,13 @@ export function StudiesView({ deleted }: { deleted: boolean }) {
   }
 
   const { items, total } = studies.data;
-  const pages = Math.max(1, Math.ceil(total / STUDIES_PAGE_SIZE));
+  const show = (next: ListParams, replace: boolean) =>
+    setParams((current) => writeListParams(current, next), { replace });
+  const sorting = {
+    sort: list.sort,
+    order: list.order,
+    onSort: (sort: StudySort) => show(sortBy(list, sort), true),
+  };
   const toggle = (id: string) =>
     setSelected((current) =>
       current.includes(id) ? current.filter((one) => one !== id) : [...current, id],
@@ -58,50 +70,40 @@ export function StudiesView({ deleted }: { deleted: boolean }) {
         </div>
       )}
 
-      {items.length === 0 ? (
-        <p className="rounded-lg border border-border bg-card p-8 text-muted-foreground">
-          {page > 1
-            ? "No hay más estudios en esta página."
-            : deleted
-              ? "No hay estudios eliminados."
-              : "No hay estudios."}
-        </p>
-      ) : deleted ? (
-        <DeletedStudiesList studies={items} />
+      {items.length > 0 ? (
+        <>
+          {deleted ? (
+            <DeletedStudiesList studies={items} sorting={sorting} />
+          ) : (
+            <StudiesList studies={items} sorting={sorting} selected={selected} onToggle={toggle} />
+          )}
+          <Pagination
+            page={studies.data.page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            loading={studies.isPlaceholderData}
+            onPage={(page) => show({ ...list, page }, false)}
+          />
+        </>
+      ) : total > 0 ? (
+        // La página quedó vacía, por ejemplo al recuperar el último estudio que tenía.
+        <div className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-8">
+          <p className="text-muted-foreground">No hay más estudios en esta página.</p>
+          <Button variant="outline" onClick={() => show({ ...list, page: 1 }, true)}>
+            Ir a la primera página
+          </Button>
+        </div>
       ) : (
-        <StudiesList studies={items} selected={selected} onToggle={toggle} />
+        <p className="rounded-lg border border-border bg-card p-8 text-muted-foreground">
+          {deleted ? "No hay estudios eliminados." : "No hay estudios."}
+        </p>
       )}
 
-      <div className="flex items-center justify-between gap-4">
-        <Button asChild variant="link" className="px-0">
-          <Link to={deleted ? "/?ver=estudios" : "/?ver=eliminados"}>
-            {deleted ? "Volver a los estudios" : "Ver los estudios eliminados"}
-          </Link>
-        </Button>
-        {(pages > 1 || page > 1) && (
-          <nav aria-label="Páginas" className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Anterior
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              Página {page} de {pages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
-            >
-              Siguiente
-            </Button>
-          </nav>
-        )}
-      </div>
+      <Button asChild variant="link" className="self-start px-0">
+        <Link to={deleted ? "/?ver=estudios" : "/?ver=eliminados"}>
+          {deleted ? "Volver a los estudios" : "Ver los estudios eliminados"}
+        </Link>
+      </Button>
     </div>
   );
 }
