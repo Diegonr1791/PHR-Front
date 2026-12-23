@@ -1,6 +1,6 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 
-import { AppLayout } from "@/app/layout/app-layout";
+import { AppLayout, WIDE_LAYOUT } from "@/app/layout/app-layout";
 import { AdminUserDetailPage } from "@/features/admin/user-detail-page";
 import { AdminUsersPage } from "@/features/admin/users-page";
 import { ConsentPage } from "@/features/auth/consent-page";
@@ -18,6 +18,7 @@ import { HistoryPage } from "@/features/history/history-page";
 import { ChangePasswordPage } from "@/features/profile/change-password-page";
 import { ProfilePage } from "@/features/profile/profile-page";
 import { NewStudyPage } from "@/features/studies/new-study-page";
+import { ReviewPage } from "@/features/studies/review-page";
 import { StudyPage } from "@/features/studies/study-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 
@@ -46,6 +47,11 @@ export const routes: RouteObject[] = [
               { index: true, element: <HistoryPage /> },
               { path: "estudios/nuevo", element: <NewStudyPage key="new" /> },
               { path: "estudios/:studyId", element: <StudyPage /> },
+              {
+                path: "estudios/:studyId/revisar",
+                element: <ReviewPage />,
+                handle: WIDE_LAYOUT,
+              },
               { path: "perfil", element: <ProfilePage /> },
               {
                 element: <RequireAdmin />,

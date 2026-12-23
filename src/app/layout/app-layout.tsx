@@ -1,14 +1,19 @@
 import { useState } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useMatches } from "react-router";
 
+import { cn } from "@/lib/utils";
 import { useLogout, useSession } from "@/features/auth/use-session";
 
 import { Sidebar } from "./sidebar";
+
+/** `handle` de las rutas que necesitan más ancho, como la revisión con el original al lado. */
+export const WIDE_LAYOUT = "wide-layout";
 
 /** Marco de las pantallas con sesión: sidebar desplegable, contenido y aviso legal. */
 export function AppLayout() {
   const { data: user } = useSession();
   const logout = useLogout();
+  const wide = useMatches().some((match) => match.handle === WIDE_LAYOUT);
   const [expanded, setExpanded] = useState(true);
 
   // RequireSession garantiza que hay usuario; esto solo conforma al tipo.
@@ -25,7 +30,9 @@ export function AppLayout() {
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex flex-1 justify-center p-12">
-          <div className="flex w-full max-w-[880px] flex-col gap-8">
+          <div
+            className={cn("flex w-full flex-col gap-8", wide ? "max-w-[1280px]" : "max-w-[880px]")}
+          >
             <Outlet />
           </div>
         </main>

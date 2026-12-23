@@ -1,6 +1,14 @@
 import { api } from "@/lib/api";
 
-import type { ReadingStatus, StudyDetail, StudyPage, UploadedFile } from "./types";
+import type {
+  Biomarker,
+  NewBiomarker,
+  ReadingStatus,
+  StudyDetail,
+  StudyPage,
+  StudyReview,
+  UploadedFile,
+} from "./types";
 
 // Un archivo de 20 MB con una conexión lenta, más el arranque del servidor.
 const UPLOAD_TIMEOUT_MS = 5 * 60_000;
@@ -63,4 +71,26 @@ export async function getReadingStatus(studyId: string): Promise<ReadingStatus> 
 /** Baja lógica: sale de la lista y se puede recuperar. */
 export async function archiveStudy(studyId: string): Promise<void> {
   await api.post(`/v1/records/${studyId}/archive`);
+}
+
+/** Guarda la revisión y confirma el estudio. También corrige uno ya confirmado. */
+export async function saveReview(studyId: string, review: StudyReview): Promise<StudyDetail> {
+  const { data } = await api.put<StudyDetail>(`/v1/records/${studyId}`, review);
+  return data;
+}
+
+/** Dirección del archivo original, para mostrarlo en un marco o una imagen. */
+export function fileUrl(studyId: string, fileId: string): string {
+  return api.getUri({ url: `/v1/records/${studyId}/files/${fileId}/content` });
+}
+
+export async function listBiomarkers(): Promise<Biomarker[]> {
+  const { data } = await api.get<Biomarker[]>("/v1/biomarkers");
+  return data;
+}
+
+/** Agrega un análisis propio al catálogo, para poder graficarlo. */
+export async function createBiomarker(biomarker: NewBiomarker): Promise<Biomarker> {
+  const { data } = await api.post<Biomarker>("/v1/biomarkers", biomarker);
+  return data;
 }

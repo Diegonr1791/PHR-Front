@@ -5,6 +5,14 @@ export function formatStudyDate(isoDate: string): string {
   return isoDate.split("-").reverse().join("/");
 }
 
+const longDateFormat = new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" });
+
+/** "2026-06-10" -> "10 de junio de 2026", o `null` si no es una fecha. */
+export function formatLongDate(isoDate: string): string | null {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : longDateFormat.format(date);
+}
+
 const sizeFormat = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
 export function formatSize(bytes: number): string {

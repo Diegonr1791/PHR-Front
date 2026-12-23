@@ -3,11 +3,22 @@ import { useEffect } from "react";
 
 import { getApiError } from "@/lib/api-error";
 
-import { archiveStudy, getReadingStatus, getStudy, listStudies, startReading } from "./api";
+import {
+  archiveStudy,
+  createBiomarker,
+  getReadingStatus,
+  getStudy,
+  listBiomarkers,
+  listStudies,
+  saveReview,
+  startReading,
+} from "./api";
+import type { StudyReview } from "./types";
 
 const STUDIES_KEY = ["studies"] as const;
 const LIST_KEY = [...STUDIES_KEY, "list"] as const;
 const detailKey = (id: string) => [...STUDIES_KEY, "detail", id] as const;
+const BIOMARKERS_KEY = ["biomarkers"] as const;
 const statusKey = (id: string) => [...STUDIES_KEY, "status", id] as const;
 
 const STATUS_INTERVAL_MS = 3_000;
@@ -78,4 +89,28 @@ export function useRetryReading(id: string) {
 export function useDiscardStudy() {
   const refresh = useRefreshStudies();
   return useMutation({ mutationFn: archiveStudy, onSuccess: () => refresh() });
+}
+
+export function useSaveReview(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (review: StudyReview) => saveReview(id, review),
+    onSuccess: (study) => {
+      queryClient.setQueryData(detailKey(id), study);
+      return queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}
+
+export function useBiomarkers() {
+  return useQuery({ queryKey: BIOMARKERS_KEY, queryFn: listBiomarkers });
+}
+
+export function useCreateBiomarker() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createBiomarker,
+    // Se espera la lista nueva, para que el análisis ya se pueda elegir.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: BIOMARKERS_KEY }),
+  });
 }

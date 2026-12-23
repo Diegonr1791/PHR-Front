@@ -9,7 +9,7 @@ import { errorMessage, getApiError, getErrorMessage } from "@/lib/api-error";
 import { useDelayedFlag } from "@/lib/use-delayed-flag";
 
 import { DiscardButton } from "./discard-button";
-import { StudyHeader } from "./study-header";
+import { StudyHeader, UploadHeader } from "./study-header";
 import type { StudyDetail } from "./types";
 import { UploadPanel } from "./upload-panel";
 import { useReadingProgress, useRetryReading, useStudy } from "./use-studies";
@@ -34,7 +34,7 @@ export function StudyPage() {
   const { data } = study;
   return (
     <>
-      <StudyHeader uploading={data.status === "draft"} />
+      {data.status === "draft" ? <UploadHeader /> : <StudyHeader title="Subir un estudio" />}
       {data.status === "draft" ? (
         <UploadPanel key={data.id} draft={data} />
       ) : (
@@ -127,12 +127,16 @@ function ReadyPanel({ study }: { study: StudyDetail }) {
         {foundLabel(study.results.length)} {!confirmed && attentionLabel(study)}
       </PanelTitle>
       {!confirmed && <Steps done />}
-      <p className="text-muted-foreground">
-        Quedó guardado en Mi historia. Muy pronto vas a poder ver los valores acá.
-      </p>
-      <Button asChild className="self-start">
-        <Link to="/">Volver a Mi historia</Link>
-      </Button>
+      <div className="flex gap-3">
+        <Button asChild>
+          <Link to={`/estudios/${study.id}/revisar`}>
+            {confirmed ? "Ver o corregir los valores" : "Revisar los valores"}
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/">{confirmed ? "Volver a Mi historia" : "Más tarde"}</Link>
+        </Button>
+      </div>
     </Panel>
   );
 }
@@ -192,6 +196,9 @@ function FailedPanel({ study }: { study: StudyDetail }) {
           onClick={() => retry.mutate()}
         >
           Volver a leer
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/estudios/${study.id}/revisar`}>Cargar a mano</Link>
         </Button>
         <DiscardButton studyId={study.id} />
       </div>

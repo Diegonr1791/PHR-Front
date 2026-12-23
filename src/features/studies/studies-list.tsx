@@ -34,7 +34,7 @@ export function StudiesList({ studies }: { studies: StudyRow[] }) {
             <tr key={study.id} className="border-t border-border-subtle">
               <th scope="row" className="font-semibold">
                 <Link
-                  to={`/estudios/${study.id}`}
+                  to={`/estudios/${study.id}${study.status === "needs_review" ? "/revisar" : ""}`}
                   className="rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                 >
                   {study.study_date ? formatStudyDate(study.study_date) : "Sin fecha"}

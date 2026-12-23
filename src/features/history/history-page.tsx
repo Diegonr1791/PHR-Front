@@ -1,8 +1,10 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingState } from "@/components/page-status";
+import { SuccessMessage } from "@/components/success-message";
 import { Button } from "@/components/ui/button";
+import { STUDY_SAVED } from "@/features/studies/review-page";
 import { StudiesList } from "@/features/studies/studies-list";
 import { useStudies } from "@/features/studies/use-studies";
 import { getErrorMessage } from "@/lib/api-error";
@@ -10,6 +12,7 @@ import { getErrorMessage } from "@/lib/api-error";
 export function HistoryPage() {
   const studies = useStudies();
   const items = studies.data?.items;
+  const { state } = useLocation();
 
   return (
     <>
@@ -24,6 +27,7 @@ export function HistoryPage() {
           </Button>
         )}
       </div>
+      {state === STUDY_SAVED && <SuccessMessage>Guardamos el estudio.</SuccessMessage>}
       {items ? (
         items.length > 0 ? (
           <StudiesList studies={items} />
