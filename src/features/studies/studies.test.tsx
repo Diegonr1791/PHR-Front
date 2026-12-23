@@ -7,7 +7,7 @@ import { apiError, makeUser, renderRoute } from "@/test/render-routes";
 
 import * as studiesApi from "./api";
 import { SLOW_READING_MS } from "./study-page";
-import { makeResult as result, makeStudy as study } from "./test-data";
+import { makeRow, makeResult as result, makeStudy as study } from "./test-data";
 import type { StudyFile, StudyPage, StudyRow } from "./types";
 
 const ID = "estudio-1";
@@ -67,20 +67,8 @@ describe("Mi historia", () => {
   it("lista los estudios con su estado", async () => {
     vi.mocked(studiesApi.listStudies).mockResolvedValue(
       page([
-        {
-          id: ID,
-          status: "needs_review",
-          study_date: "2026-06-10",
-          laboratory: "Laboratorio Ejemplo",
-          created_at: "2026-12-23T15:00:00Z",
-        },
-        {
-          id: "estudio-2",
-          status: "processing",
-          study_date: null,
-          laboratory: null,
-          created_at: "2026-12-23T15:00:00Z",
-        },
+        makeRow({ status: "needs_review", out_of_range_count: null }),
+        makeRow({ id: "estudio-2", status: "processing", study_date: null, laboratory: null }),
       ]),
     );
     renderRoute("/");

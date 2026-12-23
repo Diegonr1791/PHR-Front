@@ -27,7 +27,7 @@ type TableProps = {
 export function ReviewTables({ rows, catalog, dispatch }: TableProps) {
   const repeated = repeatedBiomarkers(rows);
 
-  return GROUPS.map(([group, title]) => {
+  return GROUPS.map(({ id: group, title }) => {
     const groupRows = rows.filter((row) => row.group === group);
     if (groupRows.length === 0) return null;
     return (

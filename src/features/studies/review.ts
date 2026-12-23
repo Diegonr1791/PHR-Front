@@ -5,17 +5,16 @@ import {
   parseReference,
   parseValue,
 } from "./lab-values";
+import { SECTIONS } from "./sections";
 import type { Biomarker, Section, StudyDetail, StudyResult, StudyReview } from "./types";
 
 /** Estado de la pantalla de revisión, sin nada de React. Nada se guarda hasta confirmar. */
 
 export type Group = Section | "other";
 
-export const GROUPS: [Group, string][] = [
-  ["clinical_chemistry", "Química clínica"],
-  ["hematology", "Hemograma"],
-  ["hemostasis", "Hemostasia"],
-  ["other", "Otros valores"],
+export const GROUPS: { id: Group; title: string }[] = [
+  ...SECTIONS,
+  { id: "other", title: "Otros valores" },
 ];
 
 export type ReviewRow = {

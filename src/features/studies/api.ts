@@ -15,8 +15,14 @@ const UPLOAD_TIMEOUT_MS = 5 * 60_000;
 // El encabezado admite 2000 caracteres y cada letra codificada puede ocupar hasta 12.
 const MAX_NAME_LENGTH = 160;
 
-export async function listStudies(): Promise<StudyPage> {
-  const { data } = await api.get<StudyPage>("/v1/records", { params: { page_size: 100 } });
+export const STUDIES_PAGE_SIZE = 20;
+
+export type StudiesQuery = { deleted: boolean; page: number };
+
+export async function listStudies({ deleted, page }: StudiesQuery): Promise<StudyPage> {
+  const { data } = await api.get<StudyPage>("/v1/records", {
+    params: { deleted, page, page_size: STUDIES_PAGE_SIZE },
+  });
   return data;
 }
 
@@ -71,6 +77,10 @@ export async function getReadingStatus(studyId: string): Promise<ReadingStatus> 
 /** Baja lógica: sale de la lista y se puede recuperar. */
 export async function archiveStudy(studyId: string): Promise<void> {
   await api.post(`/v1/records/${studyId}/archive`);
+}
+
+export async function restoreStudy(studyId: string): Promise<void> {
+  await api.post(`/v1/records/${studyId}/restore`);
 }
 
 /** Guarda la revisión y confirma el estudio. También corrige uno ya confirmado. */
