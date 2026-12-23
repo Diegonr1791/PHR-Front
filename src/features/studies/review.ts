@@ -4,6 +4,7 @@ import {
   hasTwoReadings,
   parseReference,
   parseValue,
+  type ReferenceRange,
 } from "./lab-values";
 import { SECTIONS } from "./sections";
 import type { Biomarker, Section, StudyDetail, StudyResult, StudyReview } from "./types";
@@ -61,6 +62,9 @@ export type ReviewAction =
 
 export function startReview(study: StudyDetail, catalog: Biomarker[]): ReviewState {
   const sections = new Map(catalog.map(({ id, section }) => [id, section]));
+  const decimalMark = detectDecimalMark(
+    study.results.flatMap((result) => [result.value_printed, result.reference_printed]),
+  );
   const rows = study.results.map((result): ReviewRow => ({
     key: result.id,
     saved: result,
@@ -71,8 +75,7 @@ export function startReview(study: StudyDetail, catalog: Biomarker[]): ReviewSta
     unit: result.unit_printed ?? "",
     reference: result.reference_printed ?? "",
     numeric: result.value_numeric,
-    low: result.ref_low,
-    high: result.ref_high,
+    ...savedRange(result, decimalMark),
     // Los repetidos se controlan en vivo: ver `isRepeated`.
     issues: result.issues.filter((issue) => issue !== "duplicate_biomarker"),
     removed: false,
@@ -86,9 +89,7 @@ export function startReview(study: StudyDetail, catalog: Biomarker[]): ReviewSta
     missing: study.warnings.flatMap(({ code, name }) =>
       code === "missing_row" && name ? [name] : [],
     ),
-    decimalMark: detectDecimalMark(
-      study.results.flatMap((result) => [result.value_printed, result.reference_printed]),
-    ),
+    decimalMark,
     touched: false,
   };
 }
@@ -111,6 +112,13 @@ function newRow(biomarker: Biomarker | null, name: string): ReviewRow {
   };
 }
 
+/** Si el servidor no pudo interpretar la referencia, se vuelve a intentar con las reglas actuales. */
+function savedRange(saved: StudyResult, mark: ReviewState["decimalMark"]): ReferenceRange {
+  const { ref_low: low, ref_high: high } = saved;
+  if (low !== null || high !== null) return { low, high };
+  return parseReference(saved.reference_printed ?? "", saved.unit_printed ?? "", mark);
+}
+
 /** Lo que no se tocó conserva los números del servidor. Lo demás se vuelve a interpretar. */
 function edit(row: ReviewRow, changes: EditableFields, mark: ReviewState["decimalMark"]) {
   const next = { ...row, ...changes };
@@ -124,7 +132,7 @@ function edit(row: ReviewRow, changes: EditableFields, mark: ReviewState["decima
     next.reference === (saved.reference_printed ?? "") &&
     next.unit === (saved.unit_printed ?? "");
   const range = sameReference
-    ? { low: saved.ref_low, high: saved.ref_high }
+    ? savedRange(saved, mark)
     : parseReference(next.reference, next.unit, mark);
   return { ...next, ...range };
 }

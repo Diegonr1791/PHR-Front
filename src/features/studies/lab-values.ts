@@ -22,6 +22,11 @@ const LOWER = new RegExp(
   String.raw`(?:>=?|≥|(?:desde|mayor(?:es)?(?: o igual)?(?: (?:de|a|que))?|superior a|mín(?:imo)?\.?))\s*(${NUMBER})`,
   "i",
 );
+// "Mayor a 19 años", "18 a 60 años": dice para quién es la referencia, no es parte del rango.
+const AGE = new RegExp(
+  String.raw`(?:(?:>=?|<=?|≥|≤|\b(?:de|desde|hasta|entre|mayor(?:es)?|menor(?:es)?|o igual|a|que))\s*)*(?<![\d.,])${NUMBER}(?:\s*(?:-|a|y|hasta)\s*${NUMBER})?\s*(?:años?|mes(?:es)?|días?)\b`,
+  "gi",
+);
 // Más cifras que estas pierden precisión, y no existen en un análisis.
 const MAX_DIGITS = 15;
 
@@ -77,7 +82,10 @@ export function hasTwoReadings(printed: string): boolean {
 
 export type ReferenceRange = { low: number | null; high: number | null };
 
-/** Una referencia con varios rangos (por sexo o edad) no se interpreta: elegir sería adivinar. */
+/**
+ * Una referencia con varios rangos (por sexo o edad) no se interpreta: elegir sería adivinar.
+ * Si hay uno solo, la edad que lo acompaña ("Mayor a 19 años: 40 - 130") no cuenta.
+ */
 export function parseReference(
   printed: string,
   unit: string,
@@ -86,6 +94,7 @@ export function parseReference(
   let text = clean(printed);
   // "4 - 10 10^3/µL": la unidad tiene números.
   if (clean(unit)) text = text.replaceAll(clean(unit), " ");
+  text = text.replace(AGE, " ");
   const count = text.match(new RegExp(NUMBER, "g"))?.length ?? 0;
   const parse = (token: string | undefined) => (token ? toNumber(token, reportMark) : null);
 

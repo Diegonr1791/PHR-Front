@@ -78,6 +78,30 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Revisar los valores", () => {
+  it("clasifica un estudio ya leído cuya referencia aclara la edad", async () => {
+    const reference_printed = "Masculino: Mayor a 19 años: 40 - 130 U/L";
+    await open(
+      toReview({
+        results: [
+          makeResult({
+            value_printed: "210",
+            value_numeric: 210,
+            unit_printed: "U/L",
+            reference_printed,
+            ref_low: null,
+            ref_high: null,
+            level: null,
+          }),
+        ],
+      }),
+    );
+    expect(screen.getByRole("row", { name: /Glucosa/ })).toHaveTextContent("Alto");
+    await userEvent.click(saveButton());
+    await waitFor(() =>
+      expect(sent()?.results).toMatchObject([{ reference_printed, ref_low: 40, ref_high: 130 }]),
+    );
+  });
+
   it("sin dudas se puede confirmar, y manda los números tal como vinieron", async () => {
     const { router } = await open(toReview());
     expect(screen.getByRole("heading", { name: "Química clínica" })).toBeVisible();
