@@ -1,31 +1,61 @@
 # PHR-Front
 
-Frontend web del **Sistema de Historia Clínica Personal (PHR)**. Este repositorio tiene solo la web; la API vive en [PHR-Back](https://github.com/Diegonr1791/PHR-Back).
+Frontend web del **Sistema de Historia Clínica Personal (PHR)**: una aplicación de uso personal para guardar los análisis de laboratorio y la medicación, y ver cómo cambian con el tiempo. Los informes se leen con IA, pero nada se guarda como definitivo hasta que la persona lo revisa y lo confirma.
 
-La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mobile se hace aparte, más adelante, en React Native.
+Este repositorio tiene solo la web; la API vive en [PHR-Back](https://github.com/Diegonr1791/PHR-Back). Está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mobile se hace aparte, más adelante, en React Native.
+
+![Evolución de los análisis de química clínica](docs/capturas/evolucion.png)
 
 > Rama de trabajo: `develop`. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
 >
-> Estado: Fase 8 en curso. Ya están el ingreso con email y con Google, el registro, el consentimiento, el cambio de contraseña (obligatorio y desde el perfil), la edición del perfil, la protección de rutas y el layout con sidebar. El panel de administración (listado y detalle de usuarios) ya está. La pantalla "Estado del sistema" quedó en `/estado`.
+> Estado: todas las pantallas de la sección [Pantallas](#pantallas) están terminadas y funcionando en staging. Es un proyecto de uso personal: no reemplaza el diagnóstico médico y staging no acepta registros nuevos.
+>
+> Las capturas de este archivo usan datos inventados.
 
 ---
 
 ## Índice
 
-1. [Stack](#stack)
-2. [Estructura del proyecto](#estructura-del-proyecto)
-3. [Cómo habla con la API](#cómo-habla-con-la-api)
-4. [Requisitos](#requisitos)
-5. [Levantar el proyecto en local](#levantar-el-proyecto-en-local)
-6. [Probar el Worker en local](#probar-el-worker-en-local)
-7. [Variables de entorno](#variables-de-entorno)
-8. [Scripts disponibles](#scripts-disponibles)
-9. [Sistema de diseño](#sistema-de-diseño)
-10. [Ambientes y despliegue](#ambientes-y-despliegue)
-11. [Problemas comunes](#problemas-comunes)
-12. [Cómo contribuir](#cómo-contribuir)
+1. [Pantallas](#pantallas)
+2. [Stack](#stack)
+3. [Estructura del proyecto](#estructura-del-proyecto)
+4. [Cómo habla con la API](#cómo-habla-con-la-api)
+5. [Requisitos](#requisitos)
+6. [Levantar el proyecto en local](#levantar-el-proyecto-en-local)
+7. [Probar el Worker en local](#probar-el-worker-en-local)
+8. [Variables de entorno](#variables-de-entorno)
+9. [Scripts disponibles](#scripts-disponibles)
+10. [Sistema de diseño](#sistema-de-diseño)
+11. [Ambientes y despliegue](#ambientes-y-despliegue)
+12. [Problemas comunes](#problemas-comunes)
+13. [Cómo contribuir](#cómo-contribuir)
 
 ---
+
+## Pantallas
+
+| Ruta                                                 | Pantalla                                                                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/ingresar`, `/registro`                             | Ingreso con email o Google, y registro                                                                                                                  |
+| `/consentimiento`, `/cambiar-contrasena`             | Pasos pendientes de la cuenta: aceptar los términos o cambiar una contraseña temporal                                                                   |
+| `/`                                                  | **Mi historia**, con las pestañas Evolución, Estudios y Medicación. La pestaña elegida va en la dirección (`?ver=evolucion`, `estudios` o `medicacion`) |
+| `/estudios/nuevo`                                    | Subida de un informe y avance de la lectura con IA                                                                                                      |
+| `/estudios/:studyId/revisar`                         | Revisión de los valores leídos, al lado del archivo original                                                                                            |
+| `/estudios/:studyId`                                 | Un estudio                                                                                                                                              |
+| `/estudios/comparar`                                 | Comparación de dos estudios                                                                                                                             |
+| `/medicacion/nueva`, `/medicacion/:visitId/corregir` | Carga y corrección de una visita médica                                                                                                                 |
+| `/medicacion/:visitId`                               | Una visita, con la medicación de ese día                                                                                                                |
+| `/perfil`                                            | Datos personales y contraseña                                                                                                                           |
+| `/admin/usuarios`, `/admin/usuarios/:userId`         | Administración de usuarios. Solo para el rol admin                                                                                                      |
+| `/estado`                                            | Estado de la API y de la base. Es pública                                                                                                               |
+
+**Revisión de lo que leyó la IA.** Los datos dudosos quedan marcados y se comparan con el original antes de confirmar.
+
+![Revisión de los valores leídos, al lado del PDF original](docs/capturas/revision.png)
+
+**Medicación.** Lo que se toma hoy y qué cambió en cada visita médica.
+
+![Medicación actual y cambios en cada visita](docs/capturas/medicacion.png)
 
 ## Stack
 
@@ -41,6 +71,8 @@ La web está pensada **solo para escritorio** (ancho mínimo 1024 px). La app mo
 | Tipografías                    | Source Serif 4 (títulos) y Source Sans 3 (texto), servidas localmente con Fontsource |
 | Tests                          | Vitest + Testing Library + jsdom                                                     |
 | Lint y formato                 | ESLint + Prettier                                                                    |
+| Gráficos                       | SVG propio, sin librería de gráficos                                                 |
+| CI                             | GitHub Actions                                                                       |
 | Hosting                        | Cloudflare Workers (assets estáticos + proxy a la API)                               |
 
 ## Estructura del proyecto
@@ -50,33 +82,41 @@ phr-front/
 ├── worker/
 │   └── index.ts             # Worker de Cloudflare: proxy same-origin de /api/* a Render
 ├── public/
+│   ├── _headers             # Headers de seguridad de la web (CSP y demás)
 │   └── favicon.svg
+├── docs/capturas/           # Imágenes de este README
 ├── src/
 │   ├── main.tsx             # Punto de entrada: fuentes, estilos y montaje de React
 │   ├── app/
 │   │   ├── layout/          # Layout con sesión: sidebar desplegable y aviso legal
 │   │   ├── providers.tsx    # Providers globales (TanStack Query)
 │   │   └── router.tsx       # Definición de rutas y guards
-│   ├── components/          # Estados de pantalla (carga, servidor despertando, error)
+│   ├── components/          # Piezas compartidas: encabezados, estados de carga y error, paginado
 │   │   └── ui/              # Componentes base (Button, Card...) estilo shadcn/ui
 │   ├── features/            # Una carpeta por funcionalidad: api, hooks, pantallas y tests
-│   │   ├── auth/            # Sesión, logout y protección de rutas
+│   │   ├── admin/           # Listado y detalle de usuarios
+│   │   ├── auth/            # Ingreso, registro, consentimiento, sesión y protección de rutas
+│   │   ├── evolution/       # Gráficos de evolución y comparación de estudios
 │   │   ├── health/          # Estado del sistema (/estado)
+│   │   ├── history/         # Mi historia: las tres pestañas y la lista de estudios
 │   │   ├── medication/      # Medicación por visita médica
-│   │   ├── studies/         # Estudios médicos: subida de archivos y avance de la lectura
-│   │   └── ...
+│   │   ├── profile/         # Perfil y cambio de contraseña
+│   │   └── studies/         # Estudios: subida, avance de la lectura, revisión y detalle
 │   ├── lib/
 │   │   ├── api.ts           # Cliente Axios (baseURL /api, withCredentials y CSRF)
 │   │   ├── api-error.ts     # Códigos de error de la API -> mensajes en español
 │   │   ├── query-client.ts  # Configuración de TanStack Query
-│   │   └── utils.ts         # cn() para combinar clases de Tailwind
+│   │   ├── use-unsaved-changes.ts # Aviso al salir con cambios sin guardar
+│   │   └── ...              # Utilidades chicas (fecha de hoy, clases de Tailwind)
 │   ├── pages/               # Pantallas que no pertenecen a una feature (404)
 │   ├── styles/globals.css   # Tokens del diseño Editorial y tema oscuro
-│   └── test/setup.ts        # Configuración común de los tests
+│   └── test/                # Configuración común de los tests y render de rutas
+├── .github/workflows/ci.yml # CI
+├── wrangler.jsonc           # Configuración del Worker y de los assets
 ├── components.json          # Configuración del CLI de shadcn/ui
 ├── vite.config.ts           # Vite, proxy de /api y Vitest
 ├── eslint.config.js
-└── tsconfig*.json           # TypeScript: app, archivos de Node y Functions por separado
+└── tsconfig*.json           # TypeScript: app y archivos de Node (el Worker tiene el suyo)
 ```
 
 ## Cómo habla con la API
@@ -89,6 +129,8 @@ El navegador **siempre** llama a la API en el mismo dominio de la web, bajo `/ap
 | Staging               | El Worker `worker/index.ts`         | `BACKEND_URL/*` en Render, con el header `X-Proxy-Secret` |
 
 En los dos casos se quita el prefijo `/api`: `/api/health` llega al backend como `/health`.
+
+El cliente de `src/lib/api.ts` agrega el header `X-CSRF-Token` en todo lo que modifica datos, y `src/lib/api-error.ts` traduce los códigos de error de la API a mensajes en español. La web nunca guarda tokens ni datos personales en `localStorage`, `sessionStorage` ni en cookies propias. Los headers de seguridad de la web están en `public/_headers`: un servicio externo nuevo se tiene que habilitar ahí.
 
 ## Requisitos
 
@@ -248,6 +290,8 @@ Antes de cada push conviene correr lo mismo que corre el CI en GitHub Actions (`
 npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
 ```
 
+El CI además valida la configuración del Worker con `wrangler deploy --dry-run`.
+
 ## Sistema de diseño
 
 Se usa el sistema **Editorial** aprobado en el prototipo (Fase 2). Los tokens están en `src/styles/globals.css` y Tailwind los expone como clases (`bg-primary`, `text-muted-foreground`, `bg-surface`, etc.).
@@ -266,7 +310,7 @@ Se usa el sistema **Editorial** aprobado en el prototipo (Fase 2). Los tokens es
 
 - Títulos con `font-serif` (Source Serif 4) y texto con `font-sans` (Source Sans 3).
 - Radio de 6 px en controles y 10 px en tarjetas. Botones e inputs de 44 px de alto.
-- El modo oscuro se activa agregando la clase `dark` al `<html>`.
+- El modo oscuro está definido en los tokens (clase `dark` en el `<html>`), pero la web todavía no tiene un control para activarlo.
 
 Para sumar componentes de shadcn/ui:
 
